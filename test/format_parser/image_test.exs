@@ -180,14 +180,14 @@ defmodule FormatParser.ImageTest do
     assert FormatParser.parse(file).width_px == 300
     assert FormatParser.parse(file).height_px == 300
 
-    assert FormatParser.parse(file).intrinsics == %{
+    assert %{
              bit_depth: 8,
              color_type: 2,
              compression_method: 0,
              crc: 4_129_233_186,
              filter_method: 0,
              interlace_method: 0
-           }
+           } = FormatParser.parse(file).intrinsics
   end
 
   test "psd" do

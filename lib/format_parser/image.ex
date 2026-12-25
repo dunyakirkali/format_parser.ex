@@ -10,7 +10,7 @@ defmodule FormatParser.Image do
 
   | Format | Extension | Width/Height | Intrinsics |
   |--------|-----------|:------------:|------------|
-  | `:png` | .png | ✓ | bit_depth, color_type, compression_method, filter_method, interlace_method, crc |
+  | `:png` | .png | ✓ | See FormatParser.Image.PNG (all standard PNG chunks) |
   | `:jpg` | .jpg, .jpeg | ✓ | - |
   | `:gif` | .gif | ✓ | - |
   | `:bmp` | .bmp | ✓ | - |
@@ -89,7 +89,7 @@ defmodule FormatParser.Image do
   # credo:disable-for-lines:18 Credo.Check.Refactor.CyclomaticComplexity
   defp parse_image(file) do
     case file do
-      <<0x89, "PNG", 0x0D, 0x0A, 0x1A, 0x0A, x::binary>> -> parse_png(x)
+      <<0x89, "PNG", 0x0D, 0x0A, 0x1A, 0x0A, _::binary>> -> Image.PNG.parse(file)
       <<"BM", x::binary>> -> parse_bmp(x)
       <<"GIF89a", x::binary>> -> parse_gif(x)
       <<"GIF87a", x::binary>> -> parse_gif(x)
@@ -419,27 +419,6 @@ defmodule FormatParser.Image do
            _::binary>>
        ) do
     %Image{format: :bmp, width_px: width, height_px: height}
-  end
-
-  defp parse_png(
-         <<_::size(32), "IHDR", width::size(32), height::size(32), bit_depth, color_type,
-           compression_method, filter_method, interlace_method, crc::size(32), _::binary>>
-       ) do
-    intrinsics = %{
-      bit_depth: bit_depth,
-      color_type: color_type,
-      compression_method: compression_method,
-      filter_method: filter_method,
-      interlace_method: interlace_method,
-      crc: crc
-    }
-
-    %Image{
-      format: :png,
-      width_px: width,
-      height_px: height,
-      intrinsics: intrinsics
-    }
   end
 
   defp parse_heic(<<_::binary>>) do
