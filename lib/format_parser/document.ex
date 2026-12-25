@@ -123,7 +123,7 @@ defmodule FormatParser.Document do
   defp parse_zip_based_format(file) do
     cond do
       # EPUB format - check mimetype content
-      is_epub?(file) ->
+      epub?(file) ->
         %Document{format: :epub}
 
       # Microsoft Office Open XML formats
@@ -136,14 +136,21 @@ defmodule FormatParser.Document do
       contains_zip_entry?(file, "ppt/") ->
         %Document{format: :pptx}
 
-      # OpenDocument formats - check mimetype content
-      is_odt?(file) ->
+      true ->
+        parse_opendocument_or_unknown(file)
+    end
+  end
+
+  # OpenDocument formats - check mimetype content
+  defp parse_opendocument_or_unknown(file) do
+    cond do
+      odt?(file) ->
         %Document{format: :odt}
 
-      is_ods?(file) ->
+      ods?(file) ->
         %Document{format: :ods}
 
-      is_odp?(file) ->
+      odp?(file) ->
         %Document{format: :odp}
 
       # Generic OpenDocument (has mimetype but we couldn't identify specific type)
@@ -163,25 +170,25 @@ defmodule FormatParser.Document do
   end
 
   # OpenDocument Text - mimetype contains "application/vnd.oasis.opendocument.text"
-  defp is_odt?(file) do
+  defp odt?(file) do
     contains_zip_entry?(file, "mimetype") and
       String.contains?(file, "application/vnd.oasis.opendocument.text")
   end
 
   # OpenDocument Spreadsheet - mimetype contains "application/vnd.oasis.opendocument.spreadsheet"
-  defp is_ods?(file) do
+  defp ods?(file) do
     contains_zip_entry?(file, "mimetype") and
       String.contains?(file, "application/vnd.oasis.opendocument.spreadsheet")
   end
 
   # OpenDocument Presentation - mimetype contains "application/vnd.oasis.opendocument.presentation"
-  defp is_odp?(file) do
+  defp odp?(file) do
     contains_zip_entry?(file, "mimetype") and
       String.contains?(file, "application/vnd.oasis.opendocument.presentation")
   end
 
   # EPUB - mimetype contains "application/epub+zip"
-  defp is_epub?(file) do
+  defp epub?(file) do
     contains_zip_entry?(file, "mimetype") and
       String.contains?(file, "application/epub+zip")
   end

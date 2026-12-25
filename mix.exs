@@ -9,6 +9,7 @@ defmodule FormatParser.Mixfile do
       start_permanent: Mix.env() == :prod,
       deps: deps(),
       package: package(),
+      docs: [extras: ["docs/png-metadata.md"]],
       description: description(),
       test_coverage: [tool: ExCoveralls],
       preferred_cli_env: [coveralls: :test],
@@ -37,7 +38,7 @@ defmodule FormatParser.Mixfile do
   # Package Information
   defp package do
     [
-      files: ["test", "lib", "mix.exs", "README.md", "LICENSE*"],
+      files: ["test", "lib", "docs", "mix.exs", "README.md", "LICENSE*"],
       maintainers: ["Dunya Kirkali", "Onur Kucukkece"],
       licenses: ["Apache 2.0"],
       links: %{"GitHub" => "https://github.com/ahtung/format_parser.ex"}

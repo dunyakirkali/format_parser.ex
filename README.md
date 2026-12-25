@@ -20,7 +20,7 @@ Inspired heavily by [format_parser](https://github.com/WeTransfer/format_parser/
 {:ok, file} = File.read("myimage.png")
 match = FormatParser.parse(file)
 match.nature                      #=> :image
-match.format                      #=> :gif
+match.format                      #=> :png
 match.width_px                    #=> 256
 match.height_px                   #=> 256
 match.intrinsics[:filter_method]  #=> 0
@@ -130,7 +130,7 @@ match.format                      #=> :iso
 | nef  | x      | x      | x     | x      | date_time, model, preview_byte_count, preview_offset                            |
 | tif  | x      | x      | x     | x      |                                                                                 |
 | bmp  | x      | x      | x     | x      |                                                                                 |
-| png  | x      | x      | x     | x      | bit_depth, color_type, compression_method, crc, filter_method, interlace_method |
+| png  | x      | x      | x     | x      | [PNG metadata coverage](docs/png-metadata.md) |
 | psd  | x      | x      | x     | x      |                                                                                 |
 | jb2  | x      | x      |       |        |                                                                                 |
 | xcf  | x      | x      |       |        |                                                                                 |
