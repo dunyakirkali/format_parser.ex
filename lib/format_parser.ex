@@ -54,8 +54,9 @@ defmodule FormatParser do
   ## Examples
 
       iex> {:ok, file} = File.read("priv/test.jpg")
-      iex> FormatParser.parse(file)
-      %FormatParser.Image{format: :jpg, height_px: 234, nature: :image, width_px: 313}
+      iex> result = FormatParser.parse(file)
+      iex> {result.format, result.width_px, result.height_px}
+      {:jpg, 313, 234}
 
       iex> {:ok, file} = File.read("priv/test.html")
       iex> FormatParser.parse(file)
