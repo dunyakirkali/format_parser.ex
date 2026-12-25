@@ -9,7 +9,7 @@ defmodule FormatParser.Mixfile do
       start_permanent: Mix.env() == :prod,
       deps: deps(),
       package: package(),
-      docs: [extras: ["docs/png-metadata.md"]],
+      docs: [extras: ["docs/png-metadata.md", "docs/jpeg-metadata.md"]],
       description: description(),
       test_coverage: [tool: ExCoveralls],
       preferred_cli_env: [coveralls: :test],

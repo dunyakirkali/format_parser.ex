@@ -45,7 +45,7 @@ or truncated. The warnings list reports detected structural/CRC failures and lim
 No claim of full PNG validity is made: this does not decompress or validate pixel data,
 verify digital signatures, or implement an exhaustive conformance checker.
 
-Embedded ICC and Exif are preserved, not interpreted as complete independent formats.
+Embedded ICC and Exif are preserved and decoded with shared header/directory readers (see [JPEG metadata](jpeg-metadata.md)); complete nested/vendor-specific semantics are not interpreted.
 XMP carried in iTXt is returned as UTF-8 text, not parsed as XML. An independent
 shared Exif/ICC/XMP decoder can later be used by PNG, JPEG, TIFF, WebP and other formats.
 Private or unspecified chunk semantics cannot be inferred. The parser does not

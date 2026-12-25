@@ -3,13 +3,14 @@ defmodule FormatParser.Image.PNG do
   PNG metadata extraction based on W3C PNG Third Edition.
 
   Parses the chunk envelope, standard chunks and specified public extensions without decoding pixels.
-  Embedded Exif and decompressed ICC profiles are returned as binaries. Private
+  Embedded Exif and decompressed ICC profiles are returned as binaries with decoded directory metadata when available. Private
   and unrecognized chunks are inventoried and retained as bounded opaque binaries. CRC and structural
   warnings are diagnostic, not a certificate of full PNG validity.
 
   Metadata processing is bounded to 16 MiB and 10,000 chunks per image.
   """
   alias FormatParser.Image
+  alias FormatParser.Metadata.{Exif, ICC}
 
   @signature <<137, 80, 78, 71, 13, 10, 26, 10>>
   @budget 16 * 1024 * 1024
@@ -179,7 +180,7 @@ defmodule FormatParser.Image.PNG do
         if Map.has_key?(acc, key), do: Map.update!(acc, key, &Enum.reverse/1), else: acc
       end)
 
-    metadata = animation_metadata(metadata, chunks)
+    metadata = metadata |> animation_metadata(chunks) |> embedded_metadata()
 
     state =
       case metadata do
@@ -212,6 +213,19 @@ defmodule FormatParser.Image.PNG do
         else: state
 
     state
+  end
+
+  defp embedded_metadata(metadata) do
+    metadata =
+      case Map.fetch(metadata, :exif) do
+        {:ok, data} -> Map.put(metadata, :exif_metadata, Exif.parse(data))
+        :error -> metadata
+      end
+
+    case Map.fetch(metadata, :icc_profile) do
+      {:ok, %{data: profile}} -> Map.put(metadata, :icc_metadata, ICC.parse(profile))
+      :error -> metadata
+    end
   end
 
   defp animation_metadata(%{animation: animation} = metadata, chunks) do
