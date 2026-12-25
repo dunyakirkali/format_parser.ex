@@ -92,11 +92,13 @@ defmodule FormatParser.Audio do
       <<"fLaC", x::binary>> -> parse_flac(x)
       <<"ID3", x::binary>> -> parse_mp3(x)
       <<_::binary-size(4), "ftypM4A ", _::binary>> -> parse_m4a(file)
-      <<0xFF, 0xF1, _::binary>> -> parse_aac(file)
-      <<"MThd", x::binary>> -> parse_midi(x)
-      _ -> {:error, file}
+      _ -> parse_aac_or_midi(file)
     end
   end
+
+  defp parse_aac_or_midi(<<0xFF, 0xF1, _::binary>> = file), do: parse_aac(file)
+  defp parse_aac_or_midi(<<"MThd", x::binary>>), do: parse_midi(x)
+  defp parse_aac_or_midi(file), do: {:error, file}
 
   defp parse_mp3(<<_::binary>>) do
     %Audio{format: :mp3}

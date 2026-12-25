@@ -2,16 +2,18 @@ name: Code Quality
 
 on:
   push:
+  pull_request:
+  workflow_dispatch:
   schedule:
     - cron: "0 1 * * *"
 
 jobs:
   code-quality:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     name: Code Quality
     steps:
-      - uses: actions/checkout@v4.2.2
-      - uses: erlef/setup-beam@v1.18.2
+      - uses: actions/checkout@v7.0.1
+      - uses: erlef/setup-beam@v1.24.1
         with:
           otp-version: "26.2.5.9"
           elixir-version: "1.18.3"

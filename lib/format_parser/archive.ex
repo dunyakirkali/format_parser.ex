@@ -100,6 +100,13 @@ defmodule FormatParser.Archive do
       <<0x37, 0x7A, 0xBC, 0xAF, 0x27, 0x1C, _rest::binary>> ->
         parse_7z(file)
 
+      _ ->
+        parse_compressed_or_tar(file)
+    end
+  end
+
+  defp parse_compressed_or_tar(file) do
+    case file do
       # GZIP archive
       <<0x1F, 0x8B, _rest::binary>> ->
         parse_gzip(file)
