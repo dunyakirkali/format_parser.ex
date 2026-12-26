@@ -60,7 +60,7 @@ defmodule FormatParser.Metadata.ExifTest do
       be_entry(65_009, 10, 1, <<178::32>>),
       be_entry(65_010, 11, 1, <<1.5::float-32>>),
       be_entry(65_011, 12, 1, <<186::32>>),
-      be_entry(65_012, 13, 1, <<42::32>>)
+      be_entry(65_012, 13, 1, <<194::32>>)
     ]
 
     tiff =
@@ -68,7 +68,7 @@ defmodule FormatParser.Metadata.ExifTest do
         <<"MM", 42::16, 8::32, length(fields)::16>>,
         fields,
         <<0::32>>,
-        <<1::32, 3::32, -1::signed-32, 2::signed-32, 3.25::float-64>>
+        <<1::32, 3::32, -1::signed-32, 2::signed-32, 3.25::float-64, 0::16, 0::32>>
       ])
 
     assert {:ok, result} = Exif.parse(tiff)
@@ -88,7 +88,7 @@ defmodule FormatParser.Metadata.ExifTest do
                {-1, 2},
                1.5,
                3.25,
-               42
+               194
              ]
 
     assert Enum.all?(hd(result.directories).entries, &is_nil(&1.name))

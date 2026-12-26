@@ -43,12 +43,12 @@ and [IPTC IIM](https://iptc.org/standards/IIM/).
 ## Shared metadata decoders
 
 `FormatParser.Metadata.Exif.parse/1` accepts a classic TIFF header in either
-byte order (or an Exif-prefixed binary). It walks IFD0/IFD1, Exif, GPS,
+byte order (or an Exif-prefixed binary), as well as BigTIFF (see the [TIFF guide](tiff-metadata.md)). It walks IFD0/IFD1, Exif, GPS,
 interoperability and SubIFD directories. It extracts typed values for all
 classic TIFF field types 1–13, including exact numerator/denominator pairs
 for rationals, signed integers, floats and opaque binary values. Common tags
-have readable names; all tags keep numeric IDs and type/count. Unknown types
-and invalid offsets retain the four-byte value/offset field and a warning.
+have readable names; all tags keep numeric IDs and type/count, and successfully decoded entries retain their original bytes. Unknown types
+and invalid offsets retain the four- or eight-byte value/offset field and a warning.
 MakerNotes are opaque; vendor-specific semantics are not guessed. A JPEG
 thumbnail referenced by IFD1 is extracted when its offset and length fit.
 

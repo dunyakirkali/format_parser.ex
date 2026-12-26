@@ -14,7 +14,7 @@ defmodule FormatParser.Image do
   | `:jpg` | .jpg, .jpeg | ✓ | See FormatParser.Image.JPEG |
   | `:gif` | .gif | ✓ | - |
   | `:bmp` | .bmp | ✓ | - |
-  | `:tif` | .tif, .tiff | ✓ | - |
+  | `:tif` | .tif, .tiff, .tf8 | ✓ | See FormatParser.Image.TIFF |
   | `:psd` | .psd | ✓ | - |
   | `:ico` | .ico | ✓ | num_color_palette, color_planes, bits_per_pixel |
   | `:cur` | .cur | ✓ | num_color_palette, hotspot_horizontal_coords, hotspot_vertical_coords |
@@ -94,8 +94,8 @@ defmodule FormatParser.Image do
       <<"GIF89a", x::binary>> -> parse_gif(x)
       <<"GIF87a", x::binary>> -> parse_gif(x)
       <<0xFF, 0xD8, 0xFF, _::binary>> -> Image.JPEG.parse(file)
-      <<"II", 0x2A, 0x00, x::binary>> -> parse_tif(x)
-      <<"MM", 0x00, 0x2A, x::binary>> -> parse_tif(x, true)
+      <<"II", version, 0, _::binary>> when version in [42, 43] -> Image.TIFF.parse(file)
+      <<"MM", 0, version, _::binary>> when version in [42, 43] -> Image.TIFF.parse(file)
       <<0x00, 0x00, 0x01, 0x00, x::binary>> -> parse_ico(x)
       <<0x00, 0x00, 0x02, 0x00, x::binary>> -> parse_cur(x)
       <<"8BPS", x::binary>> -> parse_psd(x)
@@ -187,161 +187,6 @@ defmodule FormatParser.Image do
       height_px: height_px,
       intrinsics: intrinsics
     }
-  end
-
-  defp parse_tif(<<ifd0_offset::little-integer-size(32), x::binary>>) do
-    ifd_0 = parse_ifd0(x, shift(ifd0_offset, 8), false)
-    width = ifd_0[256].value
-    height = ifd_0[257].value
-
-    make =
-      parse_make_tag(
-        x,
-        shift(ifd_0[271][:value], 8),
-        shift(ifd_0[271][:length], 0)
-      )
-
-    model =
-      parse_make_tag(
-        x,
-        shift(ifd_0[272][:value], 8),
-        shift(ifd_0[272][:length], 0)
-      )
-
-    date_time =
-      parse_make_tag(
-        x,
-        shift(ifd_0[306][:value], 8),
-        shift(ifd_0[306][:length], 0)
-      )
-
-    intrinsics = %{
-      preview_offset: ifd_0[273].value,
-      preview_byte_count: ifd_0[279].value,
-      model: model,
-      date_time: date_time
-    }
-
-    cond do
-      Regex.match?(~r/canon.+/i, make) ->
-        %Image{
-          format: :cr2,
-          width_px: width,
-          height_px: height,
-          intrinsics: intrinsics
-        }
-
-      Regex.match?(~r/nikon.+/i, make) ->
-        %Image{
-          format: :nef,
-          width_px: width,
-          height_px: height,
-          intrinsics: intrinsics
-        }
-
-      make == "" ->
-        %Image{format: :tif, width_px: width, height_px: height}
-    end
-  end
-
-  defp parse_tif(<<ifd0_offset::big-integer-size(32), x::binary>>, _) do
-    ifd_0 = parse_ifd0(x, shift(ifd0_offset, 8), true)
-    width = ifd_0[256].value
-    height = ifd_0[257].value
-
-    make =
-      parse_make_tag(
-        x,
-        shift(ifd_0[271][:value], 8),
-        shift(ifd_0[271][:length], 0)
-      )
-
-    model =
-      parse_make_tag(
-        x,
-        shift(ifd_0[272][:value], 8),
-        shift(ifd_0[272][:length], 0)
-      )
-
-    date_time =
-      parse_make_tag(
-        x,
-        shift(ifd_0[306][:value], 8),
-        shift(ifd_0[306][:length], 0)
-      )
-
-    intrinsics = %{
-      preview_offset: ifd_0[273].value,
-      preview_byte_count: ifd_0[279].value,
-      model: model,
-      date_time: date_time
-    }
-
-    if Regex.match?(~r/nikon.+/i, make) do
-      %Image{
-        format: :nef,
-        width_px: width,
-        height_px: height,
-        intrinsics: intrinsics
-      }
-    else
-      %Image{format: :tif, width_px: width, height_px: height}
-    end
-  end
-
-  defp parse_ifd0(<<x::binary>>, offset, big_endian) when big_endian == false do
-    <<_::size(offset), ifdc::little-integer-size(16), rest::binary>> = x
-    ifds_sizes = ifdc * 12 * 8
-    <<ifd_set::size(ifds_sizes), _::binary>> = rest
-    parse_ifds(<<ifd_set::size(ifds_sizes)>>, big_endian, %{})
-  end
-
-  defp parse_ifd0(<<x::binary>>, offset, big_endian) when big_endian == true do
-    <<_::size(offset), ifd_count::size(16), rest::binary>> = x
-    ifds_sizes = ifd_count * 12 * 8
-    <<ifd_set::size(ifds_sizes), _::binary>> = rest
-    parse_ifds(<<ifd_set::size(ifds_sizes)>>, big_endian, %{})
-  end
-
-  defp parse_ifds(<<>>, _, accumulator), do: accumulator
-
-  defp parse_ifds(<<x::binary>>, big_endian, accumulator) do
-    ifd = parse_ifd(<<x::binary>>, big_endian)
-    parse_ifds(ifd.ifd_left, big_endian, Map.merge(ifd, accumulator))
-  end
-
-  defp parse_ifd(
-         <<tag::little-integer-size(16), _::little-integer-size(16),
-           length::little-integer-size(32), value::little-integer-size(32), ifd_left::binary>>,
-         big_endian
-       )
-       when big_endian == false do
-    %{tag => %{tag: tag, length: length, value: value}, ifd_left: ifd_left}
-  end
-
-  defp parse_ifd(
-         <<tag::size(16), type::size(16), length::size(32), value::size(32), ifd_left::binary>>,
-         big_endian
-       )
-       when big_endian == true and type != 3 do
-    %{tag => %{tag: tag, length: length, value: value}, ifd_left: ifd_left}
-  end
-
-  defp parse_ifd(
-         <<tag::size(16), type::size(16), length::size(32), value::size(32), ifd_left::binary>>,
-         big_endian
-       )
-       when big_endian == true and type == 3 do
-    <<value::size(16), _::binary>> = <<value::size(32)>>
-    %{tag => %{tag: tag, length: length, value: value}, ifd_left: ifd_left}
-  end
-
-  defp shift(offset, _) when is_nil(offset), do: 0
-  defp shift(offset, byte), do: (offset - byte) * 8
-
-  defp parse_make_tag(<<x::binary>>, offset, len) do
-    <<_::size(offset), make_tag::size(len), _::binary>> = x
-    <<make_tag::size(len)>>
   end
 
   defp parse_gif(<<width::little-integer-size(16), height::little-integer-size(16), _::binary>>) do
