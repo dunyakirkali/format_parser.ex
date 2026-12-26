@@ -119,7 +119,7 @@ known limitations; a detected format is not necessarily fully parsed.
 | `:psd`, `:psb` | .psd, .psb | [Detailed](docs/psd-metadata.md): document header, layers, names, masks, blend modes, image resources and profiles |
 | `:jb2` | .jb2, .jbig2 | [Detailed](docs/jbig2-metadata.md): pages, dimensions, resolution, stripes, profiles, comments, segments |
 | `:ico`, `:cur` | .ico, .cur | [Detailed](docs/ico-cur-metadata.md): all directory entries, embedded PNG/DIB metadata, palettes, XOR/AND masks and cursor hotspots |
-| `:xcf` | .xcf | Basic: dimensions |
+| `:xcf` | .xcf | [Detailed](docs/xcf-metadata.md): canvas, precision, layers, masks, channels, paths, effects and embedded metadata |
 | `:heic`, `:heif`, `:avif` | .heic, .heif, .avif | [Detailed](docs/heif-avif-metadata.md): primary dimensions, item tables, codec properties, auxiliary images, profiles, Exif/XMP and sequence headers |
 | `:exr` | .exr | [Detailed](docs/exr-metadata.md): display/data windows, channels, multipart and deep headers, typed attributes, color, camera and timeline metadata |
 | `:jxl`, `:svg` | .jxl, .svg | Detection only |
