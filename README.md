@@ -118,8 +118,7 @@ known limitations; a detected format is not necessarily fully parsed.
 | `:dds` | .dds | [Detailed](docs/dds-metadata.md): texture dimensions, DXGI formats, mipmaps, arrays, cubemaps, pitches |
 | `:psd`, `:psb` | .psd, .psb | [Detailed](docs/psd-metadata.md): document header, layers, names, masks, blend modes, image resources and profiles |
 | `:jb2` | .jb2, .jbig2 | [Detailed](docs/jbig2-metadata.md): pages, dimensions, resolution, stripes, profiles, comments, segments |
-| `:ico` | .ico | Basic: first-entry dimensions, palette count, color planes, bit depth |
-| `:cur` | .cur | Basic: first-entry dimensions, palette count, hotspot |
+| `:ico`, `:cur` | .ico, .cur | [Detailed](docs/ico-cur-metadata.md): all directory entries, embedded PNG/DIB metadata, palettes, XOR/AND masks and cursor hotspots |
 | `:xcf` | .xcf | Basic: dimensions |
 | `:heic`, `:heif`, `:avif`, `:jxl`, `:svg`, `:exr` | .heic, .heif, .avif, .jxl, .svg, .exr | Detection only |
 

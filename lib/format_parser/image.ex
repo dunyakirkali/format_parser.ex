@@ -17,8 +17,8 @@ defmodule FormatParser.Image do
   | `:dds` | .dds | ✓ | See FormatParser.Image.DDS |
   | `:tif` | .tif, .tiff, .tf8 | ✓ | See FormatParser.Image.TIFF |
   | `:psd`, `:psb` | .psd, .psb | ✓ | See FormatParser.Image.PSD |
-  | `:ico` | .ico | ✓ | num_color_palette, color_planes, bits_per_pixel |
-  | `:cur` | .cur | ✓ | num_color_palette, hotspot_horizontal_coords, hotspot_vertical_coords |
+  | `:ico` | .ico | ✓ | See FormatParser.Image.ICO |
+  | `:cur` | .cur | ✓ | See FormatParser.Image.ICO |
   | `:cr2` | .cr2 | ✓ | date_time, model, preview_byte_count, preview_offset |
   | `:nef` | .nef | ✓ | date_time, model, preview_byte_count, preview_offset |
   | `:webp` | .webp | ✓ | See FormatParser.Image.WebP |
@@ -98,8 +98,8 @@ defmodule FormatParser.Image do
       <<0xFF, 0xD8, 0xFF, _::binary>> -> Image.JPEG.parse(file)
       <<"II", version, 0, _::binary>> when version in [42, 43] -> Image.TIFF.parse(file)
       <<"MM", 0, version, _::binary>> when version in [42, 43] -> Image.TIFF.parse(file)
-      <<0x00, 0x00, 0x01, 0x00, x::binary>> -> parse_ico(x)
-      <<0x00, 0x00, 0x02, 0x00, x::binary>> -> parse_cur(x)
+      <<0x00, 0x00, 0x01, 0x00, _::binary>> -> Image.ICO.parse(file)
+      <<0x00, 0x00, 0x02, 0x00, _::binary>> -> Image.ICO.parse(file)
       <<"8BPS", _::binary>> -> Image.PSD.parse(file)
       <<0x97, "JB2", 0x0D, 0x0A, 0x1A, 0x0A, _::binary>> -> Image.JBIG2.parse(file)
       <<"gimp xcf", x::binary>> -> parse_xcf(x)
@@ -135,48 +135,6 @@ defmodule FormatParser.Image do
 
   defp parse_jxl(<<_::binary>>) do
     %Image{format: :jxl}
-  end
-
-  defp parse_ico(
-         <<_::size(16), width::size(8), height::size(8), num_color_palette::size(8), 0x00,
-           color_planes::size(16), bits_per_pixel::size(16), _::binary>>
-       ) do
-    width_px = if width == 0, do: 256, else: width
-    height_px = if height == 0, do: 256, else: height
-
-    intrinsics = %{
-      num_color_palette: num_color_palette,
-      color_planes: color_planes,
-      bits_per_pixel: bits_per_pixel
-    }
-
-    %Image{
-      format: :ico,
-      width_px: width_px,
-      height_px: height_px,
-      intrinsics: intrinsics
-    }
-  end
-
-  defp parse_cur(
-         <<_::size(16), width::size(8), height::size(8), num_color_palette::size(8), 0x00,
-           hotspot_horizontal_coords::size(16), hotspot_vertical_coords::size(16), _::binary>>
-       ) do
-    width_px = if width == 0, do: 256, else: width
-    height_px = if height == 0, do: 256, else: height
-
-    intrinsics = %{
-      num_color_palette: num_color_palette,
-      hotspot_horizontal_coords: hotspot_horizontal_coords,
-      hotspot_vertical_coords: hotspot_vertical_coords
-    }
-
-    %Image{
-      format: :cur,
-      width_px: width_px,
-      height_px: height_px,
-      intrinsics: intrinsics
-    }
   end
 
   defp parse_heic(<<_::binary>>) do
