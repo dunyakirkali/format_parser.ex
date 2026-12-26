@@ -117,6 +117,7 @@ match.format                      #=> :iso
 | ods  | x      | x      |            |
 | odp  | x      | x      |            |
 | epub | x      | x      |            |
+| mobi | x      | x      | [MOBI ebook metadata](docs/mobi-metadata.md) |
 
 ### Image
 
