@@ -131,7 +131,7 @@ match.format                      #=> :iso
 | tif  | x      | x      | x     | x      | [TIFF and BigTIFF metadata](docs/tiff-metadata.md) |
 | bmp  | x      | x      | x     | x      | [BMP metadata coverage](docs/bmp-metadata.md) |
 | png  | x      | x      | x     | x      | [PNG metadata coverage](docs/png-metadata.md) |
-| psd  | x      | x      | x     | x      |                                                                                 |
+| psd, psb | x | x | x | x | [Photoshop metadata coverage](docs/psd-metadata.md) |
 | jb2  | x      | x      |       |        |                                                                                 |
 | xcf  | x      | x      |       |        |                                                                                 |
 | exr  | x      | x      |       |        |                                                                                 |
