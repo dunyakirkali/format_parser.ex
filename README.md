@@ -121,7 +121,8 @@ known limitations; a detected format is not necessarily fully parsed.
 | `:ico`, `:cur` | .ico, .cur | [Detailed](docs/ico-cur-metadata.md): all directory entries, embedded PNG/DIB metadata, palettes, XOR/AND masks and cursor hotspots |
 | `:xcf` | .xcf | Basic: dimensions |
 | `:heic`, `:heif`, `:avif` | .heic, .heif, .avif | [Detailed](docs/heif-avif-metadata.md): primary dimensions, item tables, codec properties, auxiliary images, profiles, Exif/XMP and sequence headers |
-| `:jxl`, `:svg`, `:exr` | .jxl, .svg, .exr | Detection only |
+| `:exr` | .exr | [Detailed](docs/exr-metadata.md): display/data windows, channels, multipart and deep headers, typed attributes, color, camera and timeline metadata |
+| `:jxl`, `:svg` | .jxl, .svg | Detection only |
 
 RAW camera formats share the TIFF reader; proprietary maker notes are not
 fully interpreted. Embedded metadata varies by file and format.
