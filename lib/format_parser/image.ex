@@ -12,7 +12,7 @@ defmodule FormatParser.Image do
   |--------|-----------|:------------:|------------|
   | `:png` | .png | ✓ | See FormatParser.Image.PNG (all standard PNG chunks) |
   | `:jpg` | .jpg, .jpeg | ✓ | See FormatParser.Image.JPEG |
-  | `:gif` | .gif | ✓ | - |
+  | `:gif` | .gif | ✓ | See FormatParser.Image.GIF |
   | `:bmp` | .bmp | ✓ | - |
   | `:tif` | .tif, .tiff, .tf8 | ✓ | See FormatParser.Image.TIFF |
   | `:psd` | .psd | ✓ | - |
@@ -91,8 +91,8 @@ defmodule FormatParser.Image do
     case file do
       <<0x89, "PNG", 0x0D, 0x0A, 0x1A, 0x0A, _::binary>> -> Image.PNG.parse(file)
       <<"BM", x::binary>> -> parse_bmp(x)
-      <<"GIF89a", x::binary>> -> parse_gif(x)
-      <<"GIF87a", x::binary>> -> parse_gif(x)
+      <<"GIF89a", _::binary>> -> Image.GIF.parse(file)
+      <<"GIF87a", _::binary>> -> Image.GIF.parse(file)
       <<0xFF, 0xD8, 0xFF, _::binary>> -> Image.JPEG.parse(file)
       <<"II", version, 0, _::binary>> when version in [42, 43] -> Image.TIFF.parse(file)
       <<"MM", 0, version, _::binary>> when version in [42, 43] -> Image.TIFF.parse(file)
@@ -187,10 +187,6 @@ defmodule FormatParser.Image do
       height_px: height_px,
       intrinsics: intrinsics
     }
-  end
-
-  defp parse_gif(<<width::little-integer-size(16), height::little-integer-size(16), _::binary>>) do
-    %Image{format: :gif, width_px: width, height_px: height}
   end
 
   defp parse_bmp(
