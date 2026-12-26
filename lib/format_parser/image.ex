@@ -16,7 +16,7 @@ defmodule FormatParser.Image do
   | `:bmp` | .bmp | ✓ | See FormatParser.Image.BMP |
   | `:dds` | .dds | ✓ | See FormatParser.Image.DDS |
   | `:tif` | .tif, .tiff, .tf8 | ✓ | See FormatParser.Image.TIFF |
-  | `:psd` | .psd | ✓ | - |
+  | `:psd`, `:psb` | .psd, .psb | ✓ | See FormatParser.Image.PSD |
   | `:ico` | .ico | ✓ | num_color_palette, color_planes, bits_per_pixel |
   | `:cur` | .cur | ✓ | num_color_palette, hotspot_horizontal_coords, hotspot_vertical_coords |
   | `:cr2` | .cr2 | ✓ | date_time, model, preview_byte_count, preview_offset |
@@ -100,7 +100,7 @@ defmodule FormatParser.Image do
       <<"MM", 0, version, _::binary>> when version in [42, 43] -> Image.TIFF.parse(file)
       <<0x00, 0x00, 0x01, 0x00, x::binary>> -> parse_ico(x)
       <<0x00, 0x00, 0x02, 0x00, x::binary>> -> parse_cur(x)
-      <<"8BPS", x::binary>> -> parse_psd(x)
+      <<"8BPS", _::binary>> -> Image.PSD.parse(file)
       <<0x97, "JB2", 0x0D, 0x0A, 0x1A, 0x0A, _::binary>> -> Image.JBIG2.parse(file)
       <<"gimp xcf", x::binary>> -> parse_xcf(x)
       <<0x76, 0x2F, 0x31, 0x01, x::binary>> -> parse_exr(x)
@@ -131,10 +131,6 @@ defmodule FormatParser.Image do
            _::binary>>
        ) do
     %Image{format: :xcf, width_px: width, height_px: height}
-  end
-
-  defp parse_psd(<<_::size(80), height::size(32), width::size(32), _::binary>>) do
-    %Image{format: :psd, width_px: width, height_px: height}
   end
 
   defp parse_jxl(<<_::binary>>) do
