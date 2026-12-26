@@ -132,7 +132,7 @@ match.format                      #=> :iso
 | bmp  | x      | x      | x     | x      | [BMP metadata coverage](docs/bmp-metadata.md) |
 | png  | x      | x      | x     | x      | [PNG metadata coverage](docs/png-metadata.md) |
 | psd  | x      | x      | x     | x      |                                                                                 |
-| jb2  | x      | x      |       |        |                                                                                 |
+| jb2  | x      | x      | x     | x      | [JBIG2 metadata coverage](docs/jbig2-metadata.md) |
 | xcf  | x      | x      |       |        |                                                                                 |
 | exr  | x      | x      |       |        |                                                                                 |
 | webp | x      | x      | x     | x      | [WebP metadata coverage](docs/webp-metadata.md) |

@@ -26,7 +26,7 @@ defmodule FormatParser.Image do
   | `:avif` | .avif | - | - |
   | `:jxl` | .jxl | - | - |
   | `:svg` | .svg | - | - |
-  | `:jb2` | .jb2 | - | - |
+  | `:jb2` | .jb2, .jbig2 | ✓ | See FormatParser.Image.JBIG2 |
   | `:xcf` | .xcf | ✓ | - |
   | `:exr` | .exr | - | - |
 
@@ -99,7 +99,7 @@ defmodule FormatParser.Image do
       <<0x00, 0x00, 0x01, 0x00, x::binary>> -> parse_ico(x)
       <<0x00, 0x00, 0x02, 0x00, x::binary>> -> parse_cur(x)
       <<"8BPS", x::binary>> -> parse_psd(x)
-      <<0x97, "JB2", 0x0D, 0x0A, 0x1A, 0x0A, x::binary>> -> parse_jb2(x)
+      <<0x97, "JB2", 0x0D, 0x0A, 0x1A, 0x0A, _::binary>> -> Image.JBIG2.parse(file)
       <<"gimp xcf", x::binary>> -> parse_xcf(x)
       <<0x76, 0x2F, 0x31, 0x01, x::binary>> -> parse_exr(x)
       <<"RIFF", _::binary-size(4), "WEBP", _::binary>> -> Image.WebP.parse(file)
@@ -129,10 +129,6 @@ defmodule FormatParser.Image do
            _::binary>>
        ) do
     %Image{format: :xcf, width_px: width, height_px: height}
-  end
-
-  defp parse_jb2(<<_::binary>>) do
-    %Image{format: :jb2}
   end
 
   defp parse_psd(<<_::size(80), height::size(32), width::size(32), _::binary>>) do

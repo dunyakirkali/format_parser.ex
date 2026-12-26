@@ -14,6 +14,7 @@ defmodule FormatParser.Mixfile do
           "docs/bmp-metadata.md",
           "docs/png-metadata.md",
           "docs/jpeg-metadata.md",
+          "docs/jbig2-metadata.md",
           "docs/tiff-metadata.md",
           "docs/gif-metadata.md",
           "docs/webp-metadata.md"
