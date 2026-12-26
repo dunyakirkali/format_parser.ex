@@ -1,187 +1,193 @@
 # FormatParser
 
-![Code Quality](https://github.com/ahtung/format_parser.ex/workflows/Code%20Quality/badge.svg)
-![Continuous Integration](https://github.com/ahtung/format_parser.ex/workflows/Continuous%20Integration/badge.svg)
-[![Coverage Status](https://coveralls.io/repos/ahtung/format_parser.ex/badge.svg?branch=master)](https://coveralls.io/r/ahtung/format_parser.ex?branch=master)
-[![Hex.pm version](https://img.shields.io/hexpm/v/format_parser.svg?style=flat-square)](https://hex.pm/packages/format_parser)
+[![Continuous Integration](https://github.com/dunyakirkali/format_parser.ex/actions/workflows/continuous-integration.yml/badge.svg?branch=master)](https://github.com/dunyakirkali/format_parser.ex/actions/workflows/continuous-integration.yml)
+[![Code Quality](https://github.com/dunyakirkali/format_parser.ex/actions/workflows/code-quality.yml/badge.svg?branch=master)](https://github.com/dunyakirkali/format_parser.ex/actions/workflows/code-quality.yml)
+[![Hex.pm version](https://img.shields.io/hexpm/v/format_parser.svg)](https://hex.pm/packages/format_parser)
 [![Hex.pm downloads](https://img.shields.io/hexpm/dt/format_parser.svg)](https://hex.pm/packages/format_parser)
+[![License](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](LICENSE)
 
-FormatParser can be used to figure out the type and the format of a file.
-It also can extract some additional information.
+**Dependency-free file format detection and metadata extraction for Elixir.**
 
-Documentation can be found [here](https://hexdocs.pm/format_parser).
+FormatParser inspects file contents, not filenames, to identify images, audio,
+video, documents, fonts, archives and data files. Where supported, it extracts
+format-specific metadata, including dimensions, camera information, color profiles,
+animation timing, document layers and ebook metadata.
 
-Inspired heavily by [format_parser](https://github.com/WeTransfer/format_parser/).
-
-## Basic usage
-
-```elixir
-# Image
-{:ok, file} = File.read("myimage.png")
-match = FormatParser.parse(file)
-match.nature                      #=> :image
-match.format                      #=> :png
-match.width_px                    #=> 256
-match.height_px                   #=> 256
-match.intrinsics[:filter_method]  #=> 0
-
-# Video
-{:ok, file} = File.read("myvideo.flv")
-match = FormatParser.parse(file)
-match.nature                      #=> :video
-match.format                      #=> :flv
-
-# Document
-{:ok, file} = File.read("mydocument.rtf")
-match = FormatParser.parse(file)
-match.nature                      #=> :document
-match.format                      #=> :rtf
-
-# Audio
-{:ok, file} = File.read("myaudio.wav")
-match = FormatParser.parse(file)
-match.nature                      #=> :audio
-match.format                      #=> :wav
-match.sample_rate_hz              #=> 44100
-match.num_audio_channels          #=> 2
-
-# Font
-{:ok, file} = File.read("myfont.ttf")
-match = FormatParser.parse(file)
-match.nature                      #=> :font
-match.format                      #=> :ttf
-
-# Data
-{:ok, file} = File.read("mydata.parquet")
-match = FormatParser.parse(file)
-match.nature                      #=> :data
-match.format                      #=> :pqt
-
-# Archive
-{:ok, file} = File.read("myarchive.iso")
-match = FormatParser.parse(file)
-match.nature                      #=> :archive
-match.format                      #=> :iso
-
-```
-
-## Supported Formats
-
-### Data
-
-| Type     | Nature | Format | Intrinsics |
-| :------: | :----: | :----: | :--------- |
-| pqt      | x      | x      |            |
-| sqlite3  | x      | x      |            |
-| duckdb   | x      | x      |            |
-| arrow    | x      | x      |            |
-| feather  | x      | x      |            |
-
-### Audio
-
-| Type   | Nature | Format | Sample Rate | # of Channels | Intrinsics                                     |
-| :----: | :----: | :----: | :---------: | :-----------: | :--------------------------------------------: |
-| aiff   | x      | x      |             | x             | num_frames, bits_per_sample                    |
-| wav    | x      | x      | x           | x             | byte_rate, block_align, bits_per_sample        |
-| vorbis | x      | x      | x           | x             | vorbis_version                                 |
-| opus   | x      | x      | x           | x             | version, pre_skip, output_gain, mapping_family |
-| flac   | x      | x      | x           | x             |                                                |
-| oggflac | x     | x      |             |               |                                                |
-| aac    | x      | x      | x           | x             |                                                |
-| m4a    | x      | x      |             |               |                                                |
-| midi   | x      | x      |             |               | format, num_tracks, time_division              |
-
-### Video
-
-| Type | Nature | Format |
-| :--: | :----: | :----: |
-| flv  | x      | x      |
-| mp4  | x      | x      |
-| avi  | x      | x      |
-| wmv  | x      | x      |
-| mov  | x      | x      |
-| webm | x      | x      |
-| mkv  | x      | x      |
-
-### Document
-
-| Type | Nature | Format | Intrinsics |
-| :--: | :----: | :----: | :--------- |
-| rtf  | x      | x      |            |
-| pdf  | x      | x      | page_count |
-| docx | x      | x      |            |
-| doc  | x      | x      |            |
-| xlsx | x      | x      |            |
-| pptx | x      | x      |            |
-| odt  | x      | x      |            |
-| ods  | x      | x      |            |
-| odp  | x      | x      |            |
-| epub | x      | x      |            |
-| mobi | x      | x      | [MOBI ebook metadata](docs/mobi-metadata.md) |
-
-### Image
-
-| Type | Nature | Format | Width | Height | Intrinsics                                                                      |
-| :--: | :----: | :----: | :---: | :----: | :------------------------------------------------------------------------------ |
-| jpg  | x      | x      | x     | x      | [JPEG metadata coverage](docs/jpeg-metadata.md) |
-| gif  | x      | x      | x     | x      | [GIF metadata coverage](docs/gif-metadata.md) |
-| ico  | x      | x      | x     | x      | num_color_palette, color_planes, bits_per_pixel                                 |
-| cur  | x      | x      | x     | x      | num_color_palette, hotspot_horizontal_coords, hotspot_vertical_coords           |
-| cr2  | x      | x      | x     | x      | date_time, model, preview_byte_count, preview_offset                            |
-| nef  | x      | x      | x     | x      | date_time, model, preview_byte_count, preview_offset                            |
-| tif  | x      | x      | x     | x      | [TIFF and BigTIFF metadata](docs/tiff-metadata.md) |
-| bmp  | x      | x      | x     | x      | [BMP metadata coverage](docs/bmp-metadata.md) |
-| dds  | x      | x      | x     | x      | [DDS metadata coverage](docs/dds-metadata.md) |
-| png  | x      | x      | x     | x      | [PNG metadata coverage](docs/png-metadata.md) |
-| psd, psb | x | x | x | x | [Photoshop metadata coverage](docs/psd-metadata.md) |
-| jb2  | x      | x      | x     | x      | [JBIG2 metadata coverage](docs/jbig2-metadata.md) |
-| xcf  | x      | x      |       |        |                                                                                 |
-| exr  | x      | x      |       |        |                                                                                 |
-| webp | x      | x      | x     | x      | [WebP metadata coverage](docs/webp-metadata.md) |
-| heic | x      | x      |       |        |                                                                                 |
-| heif | x      | x      |       |        |                                                                                 |
-| avif | x      | x      |       |        |                                                                                 |
-| jxl  | x      | x      |       |        |                                                                                 |
-| svg  | x      | x      |       |        |                                                                                 |
-
-### Font
-
-| Type  | Nature | Format |
-| :---: | :----: | :----: |
-| ttf   | x      | x      |
-| otf   | x      | x      |
-| fon   | x      | x      |
-| woff  | x      | x      |
-| woff2 | x      | x      |
-
-### Archive
-
-| Type | Nature | Format |
-| :--: | :----: | :----: |
-| zip  | x      | x      |
-| rar  | x      | x      |
-| 7z   | x      | x      |
-| gz   | x      | x      |
-| bz2  | x      | x      |
-| xz   | x      | x      |
-| tar  | x      | x      |
-| iso  | x      | x      |
-| zstd | x      | x      |
+It has no runtime package dependencies and does not shell out to external
+programs. The goal is to extract metadata directly from the file rather than to
+render, convert or decode its entire contents.
 
 ## Installation
 
-Add the following to your `mix.exs` file
+Add FormatParser to your `mix.exs`:
 
 ```elixir
 def deps do
   [
-    {:format_parser, "~> 2.6.0"}
+    {:format_parser, "~> 2.14"}
   ]
 end
 ```
 
-And run `mix deps.get`
+Then run `mix deps.get`.
 
-## Contribute
+The [Hex package](https://hex.pm/packages/format_parser) and
+[HexDocs](https://hexdocs.pm/format_parser) describe published releases.
+The coverage below describes the **current repository**, which includes metadata
+improvements not yet published on Hex. To try the latest development version,
+use the Git dependency instead (pin a commit for reproducible builds):
 
-Please feel free to fork and send us a PR or open up an issue.
+```elixir
+{:format_parser, github: "dunyakirkali/format_parser.ex", branch: "master"}
+```
+
+## Usage
+
+Pass a binary to `FormatParser.parse/1`. Every recognized file returns a
+category-specific struct with `nature` and `format`. Format-specific fields
+such as dimensions are available directly on the struct, and additional
+metadata is available in `intrinsics` where supported.
+
+### Image
+
+```elixir
+image = FormatParser.parse(File.read!("priv/test.png"))
+
+image.nature                     #=> :image
+image.format                     #=> :png
+{image.width_px, image.height_px} #=> {300, 300}
+image.intrinsics.filter_method   #=> 0
+```
+
+For JPEG, PNG, TIFF and other detailed image readers, the intrinsics may
+also contain Exif and GPS data, ICC profiles, text, animation frames and
+other structural metadata when present. See the format-specific guides below.
+
+### Ebook
+
+```elixir
+book = FormatParser.parse(File.read!("priv/test.mobi"))
+
+book.nature                      #=> :document
+book.format                      #=> :mobi
+book.intrinsics.full_name.value  #=> "FormatParser sample"
+book.intrinsics.metadata.author  #=> ["FormatParser Test"]
+book.intrinsics.edition          #=> :hybrid
+```
+
+### Audio
+
+```elixir
+audio = FormatParser.parse(File.read!("priv/test.wav"))
+
+audio.format                     #=> :wav
+audio.sample_rate_hz             #=> 48000
+audio.num_audio_channels         #=> 2
+```
+
+### Unknown files
+
+```elixir
+FormatParser.parse(<<"not a recognized file">>)
+#=> {:error, "Unknown"}
+```
+
+Recognition does not guarantee that a file is valid. Not every format exposes
+the same fields. Missing optional dimensions or sample rates are `nil`, and
+intrinsics may be empty. The more detailed readers report structural warnings
+and have explicit metadata and record limits; older signature-based readers
+have limited validation. FormatParser is not a file sanitizer, a complete
+conformance checker or a media decoder.
+
+## Supported formats
+
+Coverage distinguishes **detailed metadata**, **basic metadata** and
+**detection only**. A detailed reader documents what it extracts, including
+known limitations; a detected format is not necessarily fully parsed.
+
+### Images
+
+| Format atom(s) | File extensions | Extracted metadata |
+| --- | --- | --- |
+| `:png` | .png, .apng | [Detailed](docs/png-metadata.md): dimensions, color, text, Exif, ICC, APNG frames and timing |
+| `:jpg` | .jpg, .jpeg | [Detailed](docs/jpeg-metadata.md): dimensions, coding headers, Exif/GPS, ICC, XMP, IPTC, thumbnails |
+| `:tif`, `:cr2`, `:nef` | .tif, .tiff, .tf8, .cr2, .nef | [Detailed](docs/tiff-metadata.md): TIFF/BigTIFF pages, typed tags, Exif, GeoTIFF, camera and preview metadata |
+| `:gif` | .gif | [Detailed](docs/gif-metadata.md): palettes, frames, animation timing, loop count, comments, ICC/XMP |
+| `:webp` | .webp | [Detailed](docs/webp-metadata.md): VP8/VP8L, canvas, alpha, animation, Exif, ICC, XMP |
+| `:bmp` | .bmp | [Detailed](docs/bmp-metadata.md): DIB variants, dimensions, palettes, masks, embedded profiles |
+| `:dds` | .dds | [Detailed](docs/dds-metadata.md): texture dimensions, DXGI formats, mipmaps, arrays, cubemaps, pitches |
+| `:psd`, `:psb` | .psd, .psb | [Detailed](docs/psd-metadata.md): document header, layers, names, masks, blend modes, image resources and profiles |
+| `:jb2` | .jb2, .jbig2 | [Detailed](docs/jbig2-metadata.md): pages, dimensions, resolution, stripes, profiles, comments, segments |
+| `:ico` | .ico | Basic: first-entry dimensions, palette count, color planes, bit depth |
+| `:cur` | .cur | Basic: first-entry dimensions, palette count, hotspot |
+| `:xcf` | .xcf | Basic: dimensions |
+| `:heic`, `:heif`, `:avif`, `:jxl`, `:svg`, `:exr` | .heic, .heif, .avif, .jxl, .svg, .exr | Detection only |
+
+RAW camera formats share the TIFF reader; proprietary maker notes are not
+fully interpreted. Embedded metadata varies by file and format.
+
+### Audio
+
+| Format atom(s) | Extracted metadata |
+| --- | --- |
+| `:wav` | Basic: sample rate, channels, byte rate, block alignment, bit depth |
+| `:vorbis` | Basic: sample rate, channels, Vorbis version |
+| `:opus` | Basic: input sample rate, channels, version, pre-skip, output gain, mapping family |
+| `:aiff` | Basic: channels, frame count, bit depth |
+| `:flac` | Basic: sample rate and encoded zero-based channel-count field |
+| `:midi` | Basic: MIDI format, track count, time division |
+| `:mp3`, `:oggflac`, `:aac`, `:m4a` | Detection only |
+
+### Documents
+
+| Format atom(s) | Extracted metadata |
+| --- | --- |
+| `:mobi` (.mobi, .azw, .azw3) | [Detailed](docs/mobi-metadata.md): MOBI/KF8/hybrid headers, EXTH metadata, title, authors, publisher, ISBN, language, cover references |
+| `:pdf` | Basic: page count for supported linearized PDFs |
+| `:rtf`, `:doc`, `:docx`, `:xlsx`, `:pptx`, `:odt`, `:ods`, `:odp`, `:odf`, `:epub` | Detection only |
+
+### Video, fonts, archives and data
+
+These categories currently focus on format detection.
+
+| Category | Format atoms |
+| --- | --- |
+| Video | `:flv`, `:mp4`, `:avi`, `:wmv`, `:mov`, `:webm`, `:mkv` |
+| Font | `:ttf`, `:otf`, `:fon`, `:woff`, `:woff2` |
+| Archive | `:zip`, `:rar`, `:"7z"`, `:gz`, `:bz2`, `:xz`, `:tar`, `:iso`, `:zstd` |
+| Data | `:pqt` (Parquet), `:sqlite3`, `:duckdb`, `:arrow`, `:feather` (v1) |
+
+Detection is based on recognized signatures and selected container markers, not
+every possible variant or extension. For example, the current FON reader uses
+the broad MZ signature and should not be used to distinguish fonts from
+Windows executables.
+
+## Contributing
+
+The goal is dependency-free metadata extraction, one format at a time.
+When extending a parser:
+
+- Refer to the file format specification or an original reference implementation.
+- Extract known metadata and preserve bounded raw values when interpretation is uncertain.
+- Test real fixtures, synthetic edge cases and malformed input.
+- Document the supported structures and explicit limitations.
+- Keep existing format atoms and public fields compatible, and avoid runtime dependencies.
+
+Run the same checks as CI:
+
+```sh
+mix deps.get
+mix format --check-formatted
+mix test
+mix code_quality
+```
+
+CI currently tests Elixir 1.16, 1.17 and 1.18 with OTP 26.
+Pull requests and [issues](https://github.com/dunyakirkali/format_parser.ex/issues)
+are welcome.
+
+## License and credits
+
+Apache 2.0. See [LICENSE](LICENSE).
+
+Inspired heavily by WeTransfer's [format_parser](https://github.com/WeTransfer/format_parser/).
