@@ -130,6 +130,7 @@ match.format                      #=> :iso
 | nef  | x      | x      | x     | x      | date_time, model, preview_byte_count, preview_offset                            |
 | tif  | x      | x      | x     | x      | [TIFF and BigTIFF metadata](docs/tiff-metadata.md) |
 | bmp  | x      | x      | x     | x      | [BMP metadata coverage](docs/bmp-metadata.md) |
+| dds  | x      | x      | x     | x      | [DDS metadata coverage](docs/dds-metadata.md) |
 | png  | x      | x      | x     | x      | [PNG metadata coverage](docs/png-metadata.md) |
 | psd  | x      | x      | x     | x      |                                                                                 |
 | jb2  | x      | x      |       |        |                                                                                 |

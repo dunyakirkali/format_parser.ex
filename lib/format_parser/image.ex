@@ -14,6 +14,7 @@ defmodule FormatParser.Image do
   | `:jpg` | .jpg, .jpeg | ✓ | See FormatParser.Image.JPEG |
   | `:gif` | .gif | ✓ | See FormatParser.Image.GIF |
   | `:bmp` | .bmp | ✓ | See FormatParser.Image.BMP |
+  | `:dds` | .dds | ✓ | See FormatParser.Image.DDS |
   | `:tif` | .tif, .tiff, .tf8 | ✓ | See FormatParser.Image.TIFF |
   | `:psd` | .psd | ✓ | - |
   | `:ico` | .ico | ✓ | num_color_palette, color_planes, bits_per_pixel |
@@ -91,6 +92,7 @@ defmodule FormatParser.Image do
     case file do
       <<0x89, "PNG", 0x0D, 0x0A, 0x1A, 0x0A, _::binary>> -> Image.PNG.parse(file)
       <<"BM", _::binary>> -> Image.BMP.parse(file)
+      <<"DDS ", _::binary>> -> Image.DDS.parse(file)
       <<"GIF89a", _::binary>> -> Image.GIF.parse(file)
       <<"GIF87a", _::binary>> -> Image.GIF.parse(file)
       <<0xFF, 0xD8, 0xFF, _::binary>> -> Image.JPEG.parse(file)
