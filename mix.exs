@@ -11,6 +11,7 @@ defmodule FormatParser.Mixfile do
       package: package(),
       docs: [
         extras: [
+          "docs/heif-avif-metadata.md",
           "docs/ico-cur-metadata.md",
           "docs/mobi-metadata.md",
           "docs/dds-metadata.md",
