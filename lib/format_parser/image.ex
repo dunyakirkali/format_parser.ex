@@ -14,6 +14,7 @@ defmodule FormatParser.Image do
   | `:jpg` | .jpg, .jpeg | ✓ | See FormatParser.Image.JPEG |
   | `:gif` | .gif | ✓ | See FormatParser.Image.GIF |
   | `:bmp` | .bmp | ✓ | See FormatParser.Image.BMP |
+  | `:dds` | .dds | ✓ | See FormatParser.Image.DDS |
   | `:tif` | .tif, .tiff, .tf8 | ✓ | See FormatParser.Image.TIFF |
   | `:psd`, `:psb` | .psd, .psb | ✓ | See FormatParser.Image.PSD |
   | `:ico` | .ico | ✓ | num_color_palette, color_planes, bits_per_pixel |
@@ -26,7 +27,7 @@ defmodule FormatParser.Image do
   | `:avif` | .avif | - | - |
   | `:jxl` | .jxl | - | - |
   | `:svg` | .svg | - | - |
-  | `:jb2` | .jb2 | - | - |
+  | `:jb2` | .jb2, .jbig2 | ✓ | See FormatParser.Image.JBIG2 |
   | `:xcf` | .xcf | ✓ | - |
   | `:exr` | .exr | - | - |
 
@@ -91,6 +92,7 @@ defmodule FormatParser.Image do
     case file do
       <<0x89, "PNG", 0x0D, 0x0A, 0x1A, 0x0A, _::binary>> -> Image.PNG.parse(file)
       <<"BM", _::binary>> -> Image.BMP.parse(file)
+      <<"DDS ", _::binary>> -> Image.DDS.parse(file)
       <<"GIF89a", _::binary>> -> Image.GIF.parse(file)
       <<"GIF87a", _::binary>> -> Image.GIF.parse(file)
       <<0xFF, 0xD8, 0xFF, _::binary>> -> Image.JPEG.parse(file)
@@ -99,7 +101,7 @@ defmodule FormatParser.Image do
       <<0x00, 0x00, 0x01, 0x00, x::binary>> -> parse_ico(x)
       <<0x00, 0x00, 0x02, 0x00, x::binary>> -> parse_cur(x)
       <<"8BPS", _::binary>> -> Image.PSD.parse(file)
-      <<0x97, "JB2", 0x0D, 0x0A, 0x1A, 0x0A, x::binary>> -> parse_jb2(x)
+      <<0x97, "JB2", 0x0D, 0x0A, 0x1A, 0x0A, _::binary>> -> Image.JBIG2.parse(file)
       <<"gimp xcf", x::binary>> -> parse_xcf(x)
       <<0x76, 0x2F, 0x31, 0x01, x::binary>> -> parse_exr(x)
       <<"RIFF", _::binary-size(4), "WEBP", _::binary>> -> Image.WebP.parse(file)
@@ -129,10 +131,6 @@ defmodule FormatParser.Image do
            _::binary>>
        ) do
     %Image{format: :xcf, width_px: width, height_px: height}
-  end
-
-  defp parse_jb2(<<_::binary>>) do
-    %Image{format: :jb2}
   end
 
   defp parse_jxl(<<_::binary>>) do
