@@ -140,11 +140,8 @@ defmodule FormatParser.ImageTest do
     assert FormatParser.parse(file).width_px == 256
     assert FormatParser.parse(file).height_px == 256
 
-    assert FormatParser.parse(file).intrinsics == %{
-             num_color_palette: 0,
-             color_planes: 256,
-             bits_per_pixel: 8192
-           }
+    assert %{num_color_palette: 0, color_planes: 1, bits_per_pixel: 32, image_count: 9} =
+             FormatParser.parse(file).intrinsics
   end
 
   test "cur" do
@@ -155,11 +152,12 @@ defmodule FormatParser.ImageTest do
     assert FormatParser.parse(file).width_px == 32
     assert FormatParser.parse(file).height_px == 32
 
-    assert FormatParser.parse(file).intrinsics == %{
+    assert %{
              num_color_palette: 0,
              hotspot_horizontal_coords: 0,
-             hotspot_vertical_coords: 0
-           }
+             hotspot_vertical_coords: 0,
+             image_count: 1
+           } = FormatParser.parse(file).intrinsics
   end
 
   test "tif" do
