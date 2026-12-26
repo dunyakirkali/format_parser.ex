@@ -135,7 +135,7 @@ match.format                      #=> :iso
 | jb2  | x      | x      |       |        |                                                                                 |
 | xcf  | x      | x      |       |        |                                                                                 |
 | exr  | x      | x      |       |        |                                                                                 |
-| webp | x      | x      |       |        |                                                                                 |
+| webp | x      | x      | x     | x      | [WebP metadata coverage](docs/webp-metadata.md) |
 | heic | x      | x      |       |        |                                                                                 |
 | heif | x      | x      |       |        |                                                                                 |
 | avif | x      | x      |       |        |                                                                                 |

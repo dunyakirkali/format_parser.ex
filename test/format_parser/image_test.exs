@@ -219,6 +219,8 @@ defmodule FormatParser.ImageTest do
 
     assert FormatParser.parse(file).format == :webp
     assert FormatParser.parse(file).nature == :image
+    assert FormatParser.parse(file).width_px == 320
+    assert FormatParser.parse(file).height_px == 214
   end
 
   test "heic" do
