@@ -123,7 +123,7 @@ match.format                      #=> :iso
 | Type | Nature | Format | Width | Height | Intrinsics                                                                      |
 | :--: | :----: | :----: | :---: | :----: | :------------------------------------------------------------------------------ |
 | jpg  | x      | x      | x     | x      | [JPEG metadata coverage](docs/jpeg-metadata.md) |
-| gif  | x      | x      | x     | x      |                                                                                 |
+| gif  | x      | x      | x     | x      | [GIF metadata coverage](docs/gif-metadata.md) |
 | ico  | x      | x      | x     | x      | num_color_palette, color_planes, bits_per_pixel                                 |
 | cur  | x      | x      | x     | x      | num_color_palette, hotspot_horizontal_coords, hotspot_vertical_coords           |
 | cr2  | x      | x      | x     | x      | date_time, model, preview_byte_count, preview_offset                            |
