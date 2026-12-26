@@ -64,13 +64,25 @@ defmodule FormatParser.Metadata.IPTC do
 
   @doc "Decodes the envelope of IPTC IIM datasets, with standard and extended lengths."
   @spec datasets(binary()) :: map()
-  def datasets(data), do: read_datasets(data, [], 0)
-  defp read_datasets(<<>>, acc, _), do: %{datasets: Enum.reverse(acc), warnings: []}
+  def datasets(data), do: read_datasets(data, [], 0, :strict)
 
-  defp read_datasets(_, acc, count) when count >= @max_entries,
+  @doc "Reads IIM datasets allowing up to three zero padding bytes for TIFF LONGs."
+  @spec datasets(binary(), :word_padded) :: map()
+  def datasets(data, :word_padded), do: read_datasets(data, [], 0, :word_padded)
+  defp read_datasets(<<>>, acc, _, _), do: %{datasets: Enum.reverse(acc), warnings: []}
+
+  defp read_datasets(data, acc, _, :word_padded) when data in [<<0>>, <<0, 0>>, <<0, 0, 0>>],
+    do: %{datasets: Enum.reverse(acc), warnings: []}
+
+  defp read_datasets(_, acc, count, _) when count >= @max_entries,
     do: %{datasets: Enum.reverse(acc), warnings: [:dataset_limit_reached]}
 
-  defp read_datasets(<<0x1C, record, dataset, extended::1, len::15, rest::binary>>, acc, count) do
+  defp read_datasets(
+         <<0x1C, record, dataset, extended::1, len::15, rest::binary>>,
+         acc,
+         count,
+         padding
+       ) do
     with {:ok, size, remaining} <- length_field(extended, len, rest),
          <<data::binary-size(size), tail::binary>> <- remaining do
       entry = %{
@@ -80,13 +92,13 @@ defmodule FormatParser.Metadata.IPTC do
         data: :binary.copy(data)
       }
 
-      read_datasets(tail, [entry | acc], count + 1)
+      read_datasets(tail, [entry | acc], count + 1, padding)
     else
       _ -> %{datasets: Enum.reverse(acc), warnings: [:truncated_dataset]}
     end
   end
 
-  defp read_datasets(_, acc, _),
+  defp read_datasets(_, acc, _, _),
     do: %{datasets: Enum.reverse(acc), warnings: [:invalid_dataset_marker]}
 
   defp length_field(0, length, rest), do: {:ok, length, rest}
