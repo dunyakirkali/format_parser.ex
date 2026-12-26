@@ -12,7 +12,7 @@ defmodule FormatParser do
     * **Images** - PNG, JPEG, GIF, BMP, DDS, TIFF, PSD, WebP, HEIC, HEIF, AVIF, JXL, SVG, ICO, and RAW formats (CR2, NEF)
     * **Audio** - WAV, MP3, FLAC, Ogg FLAC, AAC, M4A, Vorbis, Opus, AIFF, MIDI
     * **Video** - MP4, AVI, MKV, WebM, MOV, WMV, FLV
-    * **Documents** - PDF, RTF, DOCX, XLSX, PPTX, ODT, ODS, ODP, EPUB
+    * **Documents** - PDF, RTF, DOCX, XLSX, PPTX, ODT, ODS, ODP, EPUB, MOBI
     * **Fonts** - TTF, OTF, WOFF, WOFF2, FON
     * **Archives** - ZIP, RAR, 7z, GZIP, BZIP2, XZ, TAR, ISO, ZSTD
     * **Data** - Parquet, SQLite, DuckDB, Arrow, Feather

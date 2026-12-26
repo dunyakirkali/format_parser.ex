@@ -20,6 +20,7 @@ defmodule FormatParser.Document do
   | `:ods` | .ods | OpenDocument Spreadsheet |
   | `:odp` | .odp | OpenDocument Presentation |
   | `:epub` | .epub | Electronic Publication |
+  | `:mobi` | .mobi, .azw, .azw3 | Mobipocket / Kindle KF8 |
 
   ## Intrinsics
 
@@ -94,6 +95,7 @@ defmodule FormatParser.Document do
     case file do
       <<0x7B, 0x5C, 0x72, 0x74, 0x66, 0x31, x::binary>> -> parse_rtf(x)
       <<"%PDF", x::binary>> -> parse_pdf(x)
+      <<_::binary-size(60), "BOOKMOBI", _::binary>> -> Document.MOBI.parse(file)
       <<"PK", 0x03, 0x04, _rest::binary>> -> parse_zip_based_format(file)
       <<0xD0, 0xCF, 0x11, 0xE0, _::binary>> -> parse_doc(file)
       _ -> {:error, file}
