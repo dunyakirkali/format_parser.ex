@@ -28,7 +28,7 @@ defmodule FormatParser.Image do
   | `:jxl` | .jxl | - | - |
   | `:svg` | .svg | - | - |
   | `:jb2` | .jb2, .jbig2 | ✓ | See FormatParser.Image.JBIG2 |
-  | `:xcf` | .xcf | ✓ | - |
+  | `:xcf` | .xcf | ✓ | See FormatParser.Image.XCF |
   | `:exr` | .exr | ✓ | See FormatParser.Image.EXR |
 
   """
@@ -102,7 +102,7 @@ defmodule FormatParser.Image do
       <<0x00, 0x00, 0x02, 0x00, _::binary>> -> Image.ICO.parse(file)
       <<"8BPS", _::binary>> -> Image.PSD.parse(file)
       <<0x97, "JB2", 0x0D, 0x0A, 0x1A, 0x0A, _::binary>> -> Image.JBIG2.parse(file)
-      <<"gimp xcf", x::binary>> -> parse_xcf(x)
+      <<"gimp xcf", _::binary>> -> Image.XCF.parse(file)
       <<0x76, 0x2F, 0x31, 0x01, _::binary>> -> Image.EXR.parse(file)
       <<"RIFF", _::binary-size(4), "WEBP", _::binary>> -> Image.WebP.parse(file)
       <<_::binary-size(4), "ftyp", _::binary>> -> Image.HEIF.parse(file)
@@ -111,13 +111,6 @@ defmodule FormatParser.Image do
       <<"<svg", _::binary>> -> parse_svg(file)
       _ -> {:error, file}
     end
-  end
-
-  defp parse_xcf(
-         <<_version::binary-size(6), width::big-integer-size(32), height::big-integer-size(32),
-           _::binary>>
-       ) do
-    %Image{format: :xcf, width_px: width, height_px: height}
   end
 
   defp parse_jxl(<<_::binary>>) do
