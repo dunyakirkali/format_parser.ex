@@ -1,6 +1,6 @@
 defmodule FormatParser.Audio do
   alias __MODULE__
-  alias FormatParser.Audio.WAV
+  alias FormatParser.Audio.{FLAC, WAV}
 
   @moduledoc """
   An Audio struct and functions.
@@ -15,7 +15,7 @@ defmodule FormatParser.Audio do
   | `:wav`    | ✓           | ✓        | WAVE format, duration, RIFF chunks, broadcast and cue metadata |
   | `:vorbis` | ✓           | ✓        | vorbis_version |
   | `:opus`   | ✓           | ✓        | version, pre_skip, output_gain, mapping_family |
-  | `:flac`   | ✓           | ✓        | |
+  | `:flac`   | ✓           | ✓        | streaminfo, duration, tags, seek/cue tables and pictures |
   | `:oggflac` |            |          | |
   | `:mp3`    |             |          | |
   | `:aac`    |             |          | |
@@ -97,8 +97,8 @@ defmodule FormatParser.Audio do
       <<"FORM", 0x00, x::binary>> ->
         parse_aiff(x)
 
-      <<"fLaC", x::binary>> ->
-        parse_flac(x)
+      <<"fLaC", _::binary>> ->
+        FLAC.parse(file)
 
       <<"ID3", x::binary>> ->
         parse_mp3(x)
@@ -117,17 +117,6 @@ defmodule FormatParser.Audio do
 
   defp parse_mp3(<<_::binary>>) do
     %Audio{format: :mp3}
-  end
-
-  defp parse_flac(
-         <<_::size(112), sample_rate_hz::size(20), num_audio_channels::size(3), _::size(5),
-           _::size(36), _::binary>>
-       ) do
-    %Audio{
-      format: :flac,
-      sample_rate_hz: sample_rate_hz,
-      num_audio_channels: num_audio_channels
-    }
   end
 
   defp parse_ogg(<<_::binary-size(29), "fLaC", x::binary>>) do

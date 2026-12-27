@@ -136,7 +136,7 @@ fully interpreted. Embedded metadata varies by file and format.
 | `:vorbis` | Basic: sample rate, channels, Vorbis version |
 | `:opus` | Basic: input sample rate, channels, version, pre-skip, output gain, mapping family |
 | `:aiff` | Basic: channels, frame count, bit depth |
-| `:flac` | Basic: sample rate and encoded zero-based channel-count field |
+| `:flac` | [Detailed](docs/flac-metadata.md): stream properties, duration, tags, seek/cue tables, pictures and block inventory |
 | `:midi` | Basic: MIDI format, track count, time division |
 | `:mp3`, `:oggflac`, `:aac`, `:m4a` | Detection only |
 
