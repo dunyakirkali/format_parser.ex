@@ -26,7 +26,7 @@ defmodule FormatParser.Image do
   | `:heif` | .heif | ✓ | See FormatParser.Image.HEIF |
   | `:avif` | .avif | ✓ | See FormatParser.Image.HEIF |
   | `:jxl` | .jxl | ✓ | See FormatParser.Image.JXL |
-  | `:svg` | .svg | - | - |
+  | `:svg` | .svg, .svgz | ✓ | See FormatParser.Image.SVG |
   | `:jb2` | .jb2, .jbig2 | ✓ | See FormatParser.Image.JBIG2 |
   | `:xcf` | .xcf | ✓ | See FormatParser.Image.XCF |
   | `:exr` | .exr | ✓ | See FormatParser.Image.EXR |
@@ -108,12 +108,7 @@ defmodule FormatParser.Image do
       <<_::binary-size(4), "ftyp", _::binary>> -> Image.HEIF.parse(file)
       <<12::32, "JXL ", 0x0D, 0x0A, 0x87, 0x0A, _::binary>> -> Image.JXL.parse(file)
       <<0xFF, 0x0A, _::binary>> -> Image.JXL.parse(file)
-      <<"<svg", _::binary>> -> parse_svg(file)
-      _ -> {:error, file}
+      _ -> Image.SVG.parse(file)
     end
-  end
-
-  defp parse_svg(<<_::binary>>) do
-    %Image{format: :svg}
   end
 end

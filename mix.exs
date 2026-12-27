@@ -11,6 +11,7 @@ defmodule FormatParser.Mixfile do
       package: package(),
       docs: [
         extras: [
+          "docs/svg-metadata.md",
           "docs/xcf-metadata.md",
           "docs/jxl-metadata.md",
           "docs/exr-metadata.md",
