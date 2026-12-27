@@ -12,6 +12,7 @@ defmodule FormatParser.Mixfile do
       docs: [
         extras: [
           "docs/xcf-metadata.md",
+          "docs/jxl-metadata.md",
           "docs/exr-metadata.md",
           "docs/heif-avif-metadata.md",
           "docs/ico-cur-metadata.md",
