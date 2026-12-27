@@ -132,7 +132,7 @@ fully interpreted. Embedded metadata varies by file and format.
 
 | Format atom(s) | Extracted metadata |
 | --- | --- |
-| `:wav` | Basic: sample rate, channels, byte rate, block alignment, bit depth |
+| `:wav` | [Detailed](docs/wav-metadata.md): RIFF/RIFX/RF64/BW64, codec, channels, duration, cue/loop, broadcast, ADM and chunk inventory |
 | `:vorbis` | Basic: sample rate, channels, Vorbis version |
 | `:opus` | Basic: input sample rate, channels, version, pre-skip, output gain, mapping family |
 | `:aiff` | Basic: channels, frame count, bit depth |

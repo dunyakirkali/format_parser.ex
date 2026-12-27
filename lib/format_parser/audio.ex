@@ -1,5 +1,6 @@
 defmodule FormatParser.Audio do
   alias __MODULE__
+  alias FormatParser.Audio.WAV
 
   @moduledoc """
   An Audio struct and functions.
@@ -11,7 +12,7 @@ defmodule FormatParser.Audio do
   | Format    | Sample Rate | Channels | Intrinsics |
   |-----------|:-----------:|:--------:|------------|
   | `:aiff`   |             | ✓        | num_frames, bits_per_sample |
-  | `:wav`    | ✓           | ✓        | byte_rate, block_align, bits_per_sample |
+  | `:wav`    | ✓           | ✓        | WAVE format, duration, RIFF chunks, broadcast and cue metadata |
   | `:vorbis` | ✓           | ✓        | vorbis_version |
   | `:opus`   | ✓           | ✓        | version, pre_skip, output_gain, mapping_family |
   | `:flac`   | ✓           | ✓        | |
@@ -86,13 +87,27 @@ defmodule FormatParser.Audio do
 
   defp parse_audio(file) do
     case file do
-      <<"RIFF", _::binary-size(4), "WAVE", x::binary>> -> parse_wav(x)
-      <<"OggS", _::binary>> -> parse_ogg(file)
-      <<"FORM", 0x00, x::binary>> -> parse_aiff(x)
-      <<"fLaC", x::binary>> -> parse_flac(x)
-      <<"ID3", x::binary>> -> parse_mp3(x)
-      <<_::binary-size(4), "ftypM4A ", _::binary>> -> parse_m4a(file)
-      _ -> parse_aac_or_midi(file)
+      <<kind::binary-size(4), _::binary-size(4), "WAVE", _::binary>>
+      when kind in ["RIFF", "RIFX", "RF64", "BW64"] ->
+        WAV.parse(file)
+
+      <<"OggS", _::binary>> ->
+        parse_ogg(file)
+
+      <<"FORM", 0x00, x::binary>> ->
+        parse_aiff(x)
+
+      <<"fLaC", x::binary>> ->
+        parse_flac(x)
+
+      <<"ID3", x::binary>> ->
+        parse_mp3(x)
+
+      <<_::binary-size(4), "ftypM4A ", _::binary>> ->
+        parse_m4a(file)
+
+      _ ->
+        parse_aac_or_midi(file)
     end
   end
 
@@ -139,26 +154,6 @@ defmodule FormatParser.Audio do
 
     %Audio{
       format: :vorbis,
-      sample_rate_hz: sample_rate_hz,
-      num_audio_channels: channels,
-      intrinsics: intrinsics
-    }
-  end
-
-  defp parse_wav(
-         <<_::binary-size(10), channels::little-integer-size(16),
-           sample_rate_hz::little-integer-size(32), byte_rate::little-integer-size(32),
-           block_align::little-integer-size(16), bits_per_sample::little-integer-size(16),
-           _::binary>>
-       ) do
-    intrinsics = %{
-      byte_rate: byte_rate,
-      block_align: block_align,
-      bits_per_sample: bits_per_sample
-    }
-
-    %Audio{
-      format: :wav,
       sample_rate_hz: sample_rate_hz,
       num_audio_channels: channels,
       intrinsics: intrinsics
