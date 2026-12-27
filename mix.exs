@@ -17,6 +17,7 @@ defmodule FormatParser.Mixfile do
           "docs/wav-metadata.md",
           "docs/flac-metadata.md",
           "docs/ogg-metadata.md",
+          "docs/mp3-metadata.md",
           "docs/exr-metadata.md",
           "docs/heif-avif-metadata.md",
           "docs/ico-cur-metadata.md",

@@ -1,6 +1,6 @@
 defmodule FormatParser.Audio do
   alias __MODULE__
-  alias FormatParser.Audio.{FLAC, Ogg, WAV}
+  alias FormatParser.Audio.{FLAC, MP3, Ogg, WAV}
 
   @moduledoc """
   An Audio struct and functions.
@@ -17,7 +17,7 @@ defmodule FormatParser.Audio do
   | `:opus`   | ✓           | ✓        | identification, channel mapping, tags, pictures, Ogg metadata |
   | `:flac`   | ✓           | ✓        | streaminfo, duration, tags, seek/cue tables and pictures |
   | `:oggflac` | ✓           | ✓        | mapped FLAC metadata, Ogg stream/page metadata |
-  | `:mp3`    |             |          | |
+  | `:mp3`    | ✓           | ✓        | MPEG headers, durations, VBR, ID3 and APE tags |
   | `:aac`    |             |          | |
   | `:m4a`    |             |          | |
   | `:midi`   |             |          | format, num_tracks, time_division |
@@ -100,8 +100,11 @@ defmodule FormatParser.Audio do
       <<"fLaC", _::binary>> ->
         FLAC.parse(file)
 
-      <<"ID3", x::binary>> ->
-        parse_mp3(x)
+      <<"ID3", _::binary>> ->
+        MP3.parse(file)
+
+      <<0x7FF::11, _version::2, 1::2, _protection::1, _::binary>> ->
+        MP3.parse(file)
 
       <<_::binary-size(4), "ftypM4A ", _::binary>> ->
         parse_m4a(file)
@@ -114,10 +117,6 @@ defmodule FormatParser.Audio do
   defp parse_aac_or_midi(<<0xFF, 0xF1, _::binary>> = file), do: parse_aac(file)
   defp parse_aac_or_midi(<<"MThd", x::binary>>), do: parse_midi(x)
   defp parse_aac_or_midi(file), do: {:error, file}
-
-  defp parse_mp3(<<_::binary>>) do
-    %Audio{format: :mp3}
-  end
 
   defp parse_aiff(
          <<_::size(56), "COMM", _::size(32), channels::size(16), frames::size(32),

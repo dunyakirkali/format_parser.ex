@@ -139,7 +139,8 @@ fully interpreted. Embedded metadata varies by file and format.
 | `:flac` | [Detailed](docs/flac-metadata.md): stream properties, duration, tags, seek/cue tables, pictures and block inventory |
 | `:midi` | Basic: MIDI format, track count, time division |
 | `:oggflac` | [Detailed](docs/ogg-metadata.md): Ogg FLAC mapping and native FLAC blocks, tags and duration |
-| `:mp3`, `:aac`, `:m4a` | Detection only |
+| `:mp3` | [Detailed](docs/mp3-metadata.md): MPEG Layer III properties, CBR/VBR and gapless durations, ID3v2/v1 and APE metadata |
+| `:aac`, `:m4a` | Detection only |
 
 ### Documents
 
