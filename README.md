@@ -133,12 +133,13 @@ fully interpreted. Embedded metadata varies by file and format.
 | Format atom(s) | Extracted metadata |
 | --- | --- |
 | `:wav` | [Detailed](docs/wav-metadata.md): RIFF/RIFX/RF64/BW64, codec, channels, duration, cue/loop, broadcast, ADM and chunk inventory |
-| `:vorbis` | Basic: sample rate, channels, Vorbis version |
-| `:opus` | Basic: input sample rate, channels, version, pre-skip, output gain, mapping family |
+| `:vorbis` | [Detailed](docs/ogg-metadata.md): sample properties, bitrate hints, tags, pictures, duration and Ogg streams/pages |
+| `:opus` | [Detailed](docs/ogg-metadata.md): input rate, 48 kHz timeline, channel mappings, gain, tags, pictures and duration |
 | `:aiff` | Basic: channels, frame count, bit depth |
 | `:flac` | [Detailed](docs/flac-metadata.md): stream properties, duration, tags, seek/cue tables, pictures and block inventory |
 | `:midi` | Basic: MIDI format, track count, time division |
-| `:mp3`, `:oggflac`, `:aac`, `:m4a` | Detection only |
+| `:oggflac` | [Detailed](docs/ogg-metadata.md): Ogg FLAC mapping and native FLAC blocks, tags and duration |
+| `:mp3`, `:aac`, `:m4a` | Detection only |
 
 ### Documents
 

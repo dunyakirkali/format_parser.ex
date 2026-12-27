@@ -1,6 +1,6 @@
 defmodule FormatParser.Audio do
   alias __MODULE__
-  alias FormatParser.Audio.{FLAC, WAV}
+  alias FormatParser.Audio.{FLAC, Ogg, WAV}
 
   @moduledoc """
   An Audio struct and functions.
@@ -13,10 +13,10 @@ defmodule FormatParser.Audio do
   |-----------|:-----------:|:--------:|------------|
   | `:aiff`   |             | ✓        | num_frames, bits_per_sample |
   | `:wav`    | ✓           | ✓        | WAVE format, duration, RIFF chunks, broadcast and cue metadata |
-  | `:vorbis` | ✓           | ✓        | vorbis_version |
-  | `:opus`   | ✓           | ✓        | version, pre_skip, output_gain, mapping_family |
+  | `:vorbis` | ✓           | ✓        | identification, tags, pictures, Ogg stream/page metadata |
+  | `:opus`   | ✓           | ✓        | identification, channel mapping, tags, pictures, Ogg metadata |
   | `:flac`   | ✓           | ✓        | streaminfo, duration, tags, seek/cue tables and pictures |
-  | `:oggflac` |            |          | |
+  | `:oggflac` | ✓           | ✓        | mapped FLAC metadata, Ogg stream/page metadata |
   | `:mp3`    |             |          | |
   | `:aac`    |             |          | |
   | `:m4a`    |             |          | |
@@ -92,7 +92,7 @@ defmodule FormatParser.Audio do
         WAV.parse(file)
 
       <<"OggS", _::binary>> ->
-        parse_ogg(file)
+        Ogg.parse(file)
 
       <<"FORM", 0x00, x::binary>> ->
         parse_aiff(x)
@@ -119,36 +119,6 @@ defmodule FormatParser.Audio do
     %Audio{format: :mp3}
   end
 
-  defp parse_ogg(<<_::binary-size(29), "fLaC", x::binary>>) do
-    parse_ogg_flac(x)
-  end
-
-  defp parse_ogg(<<_::binary-size(29), "vorbis", x::binary>>) do
-    parse_vorbis(x)
-  end
-
-  defp parse_ogg(<<_::binary-size(28), "OpusHead", x::binary>>) do
-    parse_opus(x)
-  end
-
-  defp parse_vorbis(<<
-         vorbis_version::size(32),
-         channels::size(8),
-         sample_rate_hz::little-integer-size(32),
-         _::binary
-       >>) do
-    intrinsics = %{
-      vorbis_version: vorbis_version
-    }
-
-    %Audio{
-      format: :vorbis,
-      sample_rate_hz: sample_rate_hz,
-      num_audio_channels: channels,
-      intrinsics: intrinsics
-    }
-  end
-
   defp parse_aiff(
          <<_::size(56), "COMM", _::size(32), channels::size(16), frames::size(32),
            bits_per_sample::size(16), _sample_rate_components::size(80), _::binary>>
@@ -161,36 +131,8 @@ defmodule FormatParser.Audio do
     %Audio{format: :aac}
   end
 
-  defp parse_ogg_flac(<<_::binary>>) do
-    %Audio{format: :oggflac}
-  end
-
   defp parse_m4a(<<_::binary>>) do
     %Audio{format: :m4a}
-  end
-
-  defp parse_opus(<<
-         version::integer-size(8),
-         channels::integer-size(8),
-         pre_skip::little-integer-size(16),
-         sample_rate_hz::little-integer-size(32),
-         output_gain::little-integer-size(16),
-         mapping_family::integer-size(8),
-         _::binary
-       >>) do
-    intrinsics = %{
-      version: version,
-      pre_skip: pre_skip,
-      output_gain: output_gain,
-      mapping_family: mapping_family
-    }
-
-    %Audio{
-      format: :opus,
-      sample_rate_hz: sample_rate_hz,
-      num_audio_channels: channels,
-      intrinsics: intrinsics
-    }
   end
 
   # MIDI file format

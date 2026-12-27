@@ -49,9 +49,7 @@ defmodule FormatParser.AudioTest do
     assert FormatParser.parse(file).sample_rate_hz == 44_100
     assert FormatParser.parse(file).num_audio_channels == 2
 
-    assert FormatParser.parse(file).intrinsics == %{
-             vorbis_version: 0
-           }
+    assert %{vorbis_version: 0} = FormatParser.parse(file).intrinsics
   end
 
   test "flac" do
@@ -99,12 +97,12 @@ defmodule FormatParser.AudioTest do
     assert FormatParser.parse(file).sample_rate_hz == 48_000
     assert FormatParser.parse(file).num_audio_channels == 2
 
-    assert FormatParser.parse(file).intrinsics == %{
+    assert %{
              version: 1,
              pre_skip: 312,
              output_gain: 0,
              mapping_family: 0
-           }
+           } = FormatParser.parse(file).intrinsics
   end
 
   test "midi" do
