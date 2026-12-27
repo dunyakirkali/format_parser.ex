@@ -66,7 +66,7 @@ defmodule FormatParser.Audio.FLACMetadata do
     do: {nil, [:metadata_payload_limit], 0}
 
   def parse(3, data, _, records), do: seektable(data, min(records, @entry_limit))
-  def parse(4, data, _, records), do: comments(data, min(records, @entry_limit))
+  def parse(4, data, _, records), do: parse_comments(data, :flac, records)
   def parse(5, data, _, records), do: cuesheet(data, min(records, @entry_limit))
   def parse(6, data, offset, _), do: picture(data, offset)
   def parse(127, data, _, _), do: {raw(data), [:forbidden_block_type], 0}
@@ -123,15 +123,21 @@ defmodule FormatParser.Audio.FLACMetadata do
     {%{point_count: count, points: points, complete: issues == []}, issues, take}
   end
 
-  defp comments(data, limit) do
+  @doc "Reads shared Vorbis-style comments with codec-specific trailing framing."
+  @spec parse_comments(binary(), :flac | :vorbis | :opus, non_neg_integer()) ::
+          {map() | nil, [atom()], non_neg_integer()}
+  def parse_comments(data, _, _) when byte_size(data) > @structured_limit,
+    do: {nil, [:metadata_payload_limit], 0}
+
+  def parse_comments(data, mode, records) do
+    limit = min(records, @entry_limit)
+
     case length_prefixed(data, :little, @structured_limit) do
       {:ok, vendor, <<count::little-32, rest::binary>>} ->
         {fields, remainder, issues} = read_comments(rest, count, limit, [])
         issues = flag(issues, not String.valid?(vendor), :invalid_vendor_utf8)
 
-        issues =
-          flag(issues, length(fields) == count and remainder != <<>>, :trailing_comment_data)
-
+        {trailing, issues} = comment_trailer(mode, remainder, length(fields) == count, issues)
         issues = flag(issues, Enum.any?(fields, &(not &1.valid)), :invalid_comment_field)
 
         value = %{
@@ -141,12 +147,25 @@ defmodule FormatParser.Audio.FLACMetadata do
           complete: issues == []
         }
 
-        {value, issues, length(fields)}
+        {Map.merge(value, trailing), issues, length(fields)}
 
       _ ->
         {nil, [:invalid_vorbis_comment_header], 0}
     end
   end
+
+  defp comment_trailer(_, _, false, issues), do: {%{}, issues}
+
+  defp comment_trailer(:flac, rest, true, issues),
+    do: {%{}, flag(issues, rest != <<>>, :trailing_comment_data)}
+
+  defp comment_trailer(:vorbis, <<byte>>, true, issues),
+    do:
+      {%{framing_bit: Bitwise.band(byte, 1) == 1},
+       flag(issues, Bitwise.band(byte, 1) != 1, :invalid_comment_framing)}
+
+  defp comment_trailer(:vorbis, _, true, issues), do: {%{}, [:invalid_comment_framing | issues]}
+  defp comment_trailer(:opus, rest, true, issues), do: {%{trailing: raw(rest)}, issues}
 
   defp read_comments(rest, 0, _, acc), do: {Enum.reverse(acc), rest, []}
   defp read_comments(rest, _, 0, acc), do: {Enum.reverse(acc), rest, [:metadata_record_limit]}

@@ -68,8 +68,8 @@ picture dimensions are the encoder's declarations, not verified geometry.
 A linked URI is never opened, fetched or executed. Cue and seek offsets
 are informational; no audio is read at those locations.
 
-Ogg-wrapped FLAC (`:oggflac`) still has detection-only support; its
-page/packet structure requires separate handling. MP4/Matroska wrapping,
+Ogg-wrapped FLAC (`:oggflac`) uses the [Ogg metadata parser](ogg-metadata.md),
+which reconstructs native metadata blocks from packets. MP4/Matroska wrapping,
 prepending ID3 tags, application-specific payload formats, audio frame
 decoding, and MD5 verification are outside this native FLAC parser.
 
