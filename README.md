@@ -122,7 +122,8 @@ known limitations; a detected format is not necessarily fully parsed.
 | `:xcf` | .xcf | [Detailed](docs/xcf-metadata.md): canvas, precision, layers, masks, channels, paths, effects and embedded metadata |
 | `:heic`, `:heif`, `:avif` | .heic, .heif, .avif | [Detailed](docs/heif-avif-metadata.md): primary dimensions, item tables, codec properties, auxiliary images, profiles, Exif/XMP and sequence headers |
 | `:exr` | .exr | [Detailed](docs/exr-metadata.md): display/data windows, channels, multipart and deep headers, typed attributes, color, camera and timeline metadata |
-| `:jxl`, `:svg` | .jxl, .svg | Detection only |
+| `:svg` | .svg, .svgz | [Detailed](docs/svg-metadata.md): intrinsic dimensions, viewBox, XML metadata, element hierarchy and references |
+| `:jxl` | .jxl | Detection only |
 
 RAW camera formats share the TIFF reader; proprietary maker notes are not
 fully interpreted. Embedded metadata varies by file and format.
