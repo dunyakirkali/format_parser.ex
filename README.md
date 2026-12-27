@@ -184,7 +184,10 @@ mix test
 mix code_quality
 ```
 
-CI currently tests Elixir 1.16, 1.17 and 1.18 with OTP 26.
+CI tests the latest stable Elixir 1.19 and 1.20 release lines with OTP 28
+and 29 where [officially supported](https://elixir.hexdocs.pm/compatibility-and-deprecations.html#compatibility-between-elixir-and-erlang-otp).
+Elixir 1.19 runs on OTP 28; Elixir 1.20 runs on both OTP 28 and 29. Code
+quality checks use the newest supported pair.
 Pull requests and [issues](https://github.com/dunyakirkali/format_parser.ex/issues)
 are welcome.
 

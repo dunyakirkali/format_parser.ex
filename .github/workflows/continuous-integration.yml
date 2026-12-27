@@ -12,14 +12,19 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        otp: ['26.2.5.9']
-        elixir: ['1.16.3', '1.17.3', '1.18.3']
+        otp: ['28.5.0.11', '29.2.1']
+        elixir: ['1.19.7', '1.20.5']
+        exclude:
+          # Elixir 1.19 officially supports OTP 26–28, not OTP 29.
+          - otp: '29.2.1'
+            elixir: '1.19.7'
     steps:
       - uses: actions/checkout@v7.0.1
       - uses: erlef/setup-beam@v1.24.1
         with:
           otp-version: ${{matrix.otp}}
           elixir-version: ${{matrix.elixir}}
+          version-type: strict
       - uses: actions/cache@v6.1.0
         with:
           path: deps
