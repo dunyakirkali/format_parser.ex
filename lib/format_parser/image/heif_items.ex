@@ -113,17 +113,20 @@ defmodule FormatParser.Image.HEIFItems do
 
   defp info(%{data_length: length}) when length > 65_536, do: nil
 
-  defp info(%{data: <<2, flags::24, id::16, protection::16, type::binary-size(4), rest::binary>>}),
+  defp info(%{data: data}), do: info_data(data)
+  defp info(_), do: nil
+
+  defp info_data(<<2, flags::24, id::16, protection::16, type::binary-size(4), rest::binary>>),
     do: info_fields(id, protection, type, flags, rest)
 
-  defp info(%{data: <<3, flags::24, id::32, protection::16, type::binary-size(4), rest::binary>>}),
+  defp info_data(<<3, flags::24, id::32, protection::16, type::binary-size(4), rest::binary>>),
     do: info_fields(id, protection, type, flags, rest)
 
-  defp info(%{data: <<version, flags::24, id::16, protection::16, rest::binary>>})
+  defp info_data(<<version, flags::24, id::16, protection::16, rest::binary>>)
        when version in [0, 1],
        do: info_fields(id, protection, "mime", flags, rest)
 
-  defp info(_), do: nil
+  defp info_data(_), do: nil
 
   defp info_fields(id, protection, type, flags, rest) do
     {name, tail} = string(rest)
