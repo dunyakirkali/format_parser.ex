@@ -9,11 +9,19 @@ defmodule FormatParser.Document.ODFSettings do
   @config "urn:oasis:names:tc:opendocument:xmlns:config:1.0"
   @allow ~w(ZoomValue ZoomType ViewAreaTop ViewAreaLeft ViewAreaWidth ViewAreaHeight ShowRulers ShowHorizontalRuler ShowVerticalRuler ShowNonprintingCharacters ShowTabs ShowSpaces ShowParagraphEnd ShowSoftHyphens ShowHiddenText ShowHiddenParagraphs ShowDrawings ShowGraphics ShowTables ShowAnnotations ShowFieldShadings ShowOnlineLayout PrintAnnotationMode PrintGraphics PrintDrawings PrintTables PrintPageBackground PrintLeftPages PrintRightPages PrintReversed TabStop PrinterIndependentLayout UseFormerLineSpacing UseFormerObjectPositioning UseFormerTextWrapping AddParaTableSpacing AddParaTableSpacingAtStart AlignTabStopPosition ShowGrid ShowZeroValues ShowFormula ShowPageBreaks ShowHeaders HorizontalSplitMode VerticalSplitMode HorizontalSplitPosition VerticalSplitPosition PositionLeft PositionTop CursorPositionX CursorPositionY)
   @doc "Reads setting groups, item count and selected inert values from root settings.xml."
-  @spec read(map()) :: {map(), map()}
-  def read(zip) do
-    init = %{version: nil, groups: [], item_count: 0, values: %{}, current: nil}
+  @spec read(map(), [binary()]) :: {map(), map()}
+  def read(zip, extra_allow \\ []) do
+    init = %{
+      version: nil,
+      groups: [],
+      item_count: 0,
+      values: %{},
+      current: nil,
+      allow: @allow ++ extra_allow
+    }
+
     {value, zip} = ODFPackage.xml(zip, "settings.xml", init, &event/2)
-    {value |> Map.delete(:current) |> Map.update!(:groups, &Enum.reverse/1), zip}
+    {value |> Map.drop([:current, :allow]) |> Map.update!(:groups, &Enum.reverse/1), zip}
   end
 
   defp event({:start, [{"document-settings", @office}], attrs}, acc),
@@ -30,7 +38,7 @@ defmodule FormatParser.Document.ODFSettings do
     type = attrs[{"type", @config}]
 
     current =
-      if name in @allow and type in ["boolean", "int", "long", "short", "double", "float"],
+      if name in acc.allow and type in ["boolean", "int", "long", "short", "double", "float"],
         do: %{name: name, type: type, raw: ""}
 
     %{acc | current: current, item_count: acc.item_count + 1}
