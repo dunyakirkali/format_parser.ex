@@ -10,7 +10,7 @@ defmodule FormatParser.Video do
 
   - FLV (Flash Video)
   - MP4 (MPEG-4 Part 14; see FormatParser.Video.BMFF for metadata)
-  - AVI (Audio Video Interleave)
+  - AVI (Audio Video Interleave; see FormatParser.Video.AVI for metadata)
   - WMV (Windows Media Video)
   - MOV (QuickTime; see FormatParser.Video.BMFF for metadata)
   - WebM and MKV (Matroska; see FormatParser.Video.Matroska for metadata)
@@ -79,7 +79,7 @@ defmodule FormatParser.Video do
         Video.BMFF.parse(file)
 
       <<"RIFF", _::binary-size(4), "AVI ", _::binary>> ->
-        parse_avi(file)
+        Video.AVI.parse(file)
 
       <<0x30, 0x26, 0xB2, 0x75, _::binary>> ->
         parse_wmv(file)
@@ -94,10 +94,6 @@ defmodule FormatParser.Video do
 
   defp parse_flv(<<_::binary>>) do
     %Video{format: :flv}
-  end
-
-  defp parse_avi(<<_::binary>>) do
-    %Video{format: :avi}
   end
 
   defp parse_wmv(<<_::binary>>) do
