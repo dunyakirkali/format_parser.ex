@@ -112,10 +112,7 @@ defmodule FormatParser.AudioTest do
     assert FormatParser.parse(file).format == :midi
     assert FormatParser.parse(file).nature == :audio
 
-    assert FormatParser.parse(file).intrinsics == %{
-             format: 1,
-             num_tracks: 1,
-             time_division: 480
-           }
+    assert %{format: 1, num_tracks: 1, time_division: 480, duration_seconds: 0.0, complete: true} =
+             FormatParser.parse(file).intrinsics
   end
 end

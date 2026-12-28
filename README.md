@@ -137,7 +137,7 @@ fully interpreted. Embedded metadata varies by file and format.
 | `:opus` | [Detailed](docs/ogg-metadata.md): input rate, 48 kHz timeline, channel mappings, gain, tags, pictures and duration |
 | `:aiff`, `:aifc` | [Detailed](docs/aiff-metadata.md): extended sample rate, codec, duration, markers, comments, instrument loops, ID3 and chunk inventory |
 | `:flac` | [Detailed](docs/flac-metadata.md): stream properties, duration, tags, seek/cue tables, pictures and block inventory |
-| `:midi` | Basic: MIDI format, track count, time division |
+| `:midi` | [Detailed](docs/midi-metadata.md): SMF tracks, tempo, SMPTE timing, duration, meta-events, channel summaries and SysEx |
 | `:oggflac` | [Detailed](docs/ogg-metadata.md): Ogg FLAC mapping and native FLAC blocks, tags and duration |
 | `:mp3` | [Detailed](docs/mp3-metadata.md): MPEG Layer III properties, CBR/VBR and gapless durations, ID3v2/v1 and APE metadata |
 | `:aac` | [Detailed](docs/aac-metadata.md): ADTS headers, frame duration and bitrate, ADIF programs, channel configuration and ID3/APE metadata |
