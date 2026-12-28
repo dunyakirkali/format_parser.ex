@@ -8,7 +8,7 @@ defmodule FormatParser.Archive do
 
   ## Supported Formats
 
-  - `:zip` - ZIP archive
+  - `:zip` - ZIP archive (bounded metadata inventory)
   - `:rar` - RAR archive (1.5+)
   - `:"7z"` - 7-Zip archive
   - `:gz` - GZIP compressed file
@@ -26,7 +26,7 @@ defmodule FormatParser.Archive do
 
   - `:format` - The detected archive format (e.g., `:zip`, `:rar`, `:gz`)
   - `:nature` - Always `:archive` for this struct
-  - `:intrinsics` - Additional format-specific metadata (currently unused)
+  - `:intrinsics` - Additional format-specific metadata
   """
   @type t :: %__MODULE__{
           format: atom() | nil,
@@ -59,11 +59,11 @@ defmodule FormatParser.Archive do
   ## Examples
 
       iex> {:ok, file} = File.read("archive.zip")
-      iex> FormatParser.Archive.parse(file)
-      %FormatParser.Archive{format: :zip, nature: :archive, intrinsics: %{}}
+      iex> FormatParser.Archive.parse(file).format
+      :zip
 
-      iex> FormatParser.Archive.parse({:error, zip_binary})
-      %FormatParser.Archive{format: :zip, nature: :archive, intrinsics: %{}}
+      iex> FormatParser.Archive.parse({:error, zip_binary}).format
+      :zip
 
       iex> FormatParser.Archive.parse(%FormatParser.Image{})
       %FormatParser.Image{}
@@ -90,7 +90,16 @@ defmodule FormatParser.Archive do
       # ZIP archive - PK\x03\x04 magic bytes
       # Note: This must come after Document parser in the chain since DOCX, XLSX, etc. are also ZIP-based
       <<"PK", 0x03, 0x04, _rest::binary>> ->
-        parse_zip(file)
+        Archive.ZIP.parse(file)
+
+      <<"PK", 0x07, 0x08, "PK", 0x03, 0x04, _rest::binary>> ->
+        Archive.ZIP.parse(file)
+
+      <<"PK", 0x30, 0x30, "PK", 0x03, 0x04, _rest::binary>> ->
+        Archive.ZIP.parse(file)
+
+      <<"PK", a, b, _rest::binary>> when {a, b} in [{5, 6}, {1, 2}, {6, 6}] ->
+        zip_directory_or_unknown(file)
 
       # RAR archive - RAR! magic bytes (RAR 1.5+)
       <<"Rar!", 0x1A, 0x07, _rest::binary>> ->
@@ -136,7 +145,9 @@ defmodule FormatParser.Archive do
         parse_tar(file)
 
       _ ->
-        {:error, file}
+        if Archive.ZIP.split_recognizable?(file),
+          do: Archive.ZIP.parse(file),
+          else: {:error, file}
     end
   end
 
@@ -144,8 +155,8 @@ defmodule FormatParser.Archive do
     %Archive{format: :iso}
   end
 
-  defp parse_zip(<<_::binary>>) do
-    %Archive{format: :zip}
+  defp zip_directory_or_unknown(file) do
+    if Archive.ZIP.recognizable?(file), do: Archive.ZIP.parse(file), else: {:error, file}
   end
 
   defp parse_rar(<<_::binary>>) do
