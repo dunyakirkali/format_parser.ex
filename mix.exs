@@ -25,6 +25,7 @@ defmodule FormatParser.Mixfile do
           "docs/mp4-mov-metadata.md",
           "docs/matroska-webm-metadata.md",
           "docs/avi-metadata.md",
+          "docs/wmv-asf-metadata.md",
           "docs/exr-metadata.md",
           "docs/heif-avif-metadata.md",
           "docs/ico-cur-metadata.md",
