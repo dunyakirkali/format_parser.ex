@@ -2,7 +2,7 @@
 
 `FormatParser.parse(binary)` returns `:woff` for the WOFF1 signature.
 The `intrinsics.woff` map records the wrapper independently of the
-embedded font. WOFF2 is a separate format and is still detection-only.
+embedded font. [WOFF2](woff2-metadata.md) is a separate format with header and directory metadata support, but no Brotli payload decoding.
 
 ## Container metadata
 
