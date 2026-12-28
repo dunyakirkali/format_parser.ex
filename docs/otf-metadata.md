@@ -43,7 +43,7 @@ validated font properties. CFF2 blend operands are omitted, and the
 variation store body is not evaluated. Subroutines and CharStrings are
 opaque; neither font program logic nor PostScript code, glyph outlines,
 hint programs, SVG, bitmap payload, or embedded scripts are returned or
-executed. No standalone CFF, TTC, WOFF or WOFF2 decoding is added.
+executed. The [WOFF1 parser](woff-metadata.md) reuses the CFF readers. Standalone CFF, TTC and WOFF2 decoding are not supported.
 Unknown operators are not exposed; unsupported records or malformed
 bounds may result in partial descriptors and warnings, not a proof of
 font validity. See `warnings` and `complete`.

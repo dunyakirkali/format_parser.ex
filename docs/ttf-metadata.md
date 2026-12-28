@@ -4,7 +4,7 @@
 a standalone TrueType SFNT (0x00010000). Legacy Apple true signatures
 are accepted when accompanied by a plausible SFNT directory. The
 [OpenType CFF parser](otf-metadata.md) reuses the SFNT metadata readers. The
-WOFF/WOFF2/FON format classifiers remain separate; this
+[WOFF1 parser](woff-metadata.md) also reuses them; WOFF2/FON classifiers remain separate. This
 change does not introduce TrueType Collection (ttcf) parsing.
 
 ## Extracted metadata
