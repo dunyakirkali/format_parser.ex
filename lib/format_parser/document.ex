@@ -29,6 +29,7 @@ defmodule FormatParser.Document do
 
   - RTF: document information, layout, font/style/color tables and structural counts (see FormatParser.Document.RTF)
   - PDF: page count, geometry, document information, XMP and structural descriptors (see FormatParser.Document.PDF)
+  - DOC: compound-file directory, Word FIB, property sets, cached and section metadata (see FormatParser.Document.DOC)
   - DOCX: document properties, package relationships and WordprocessingML structure (see FormatParser.Document.DOCX)
   - XLSX: document properties, workbook and sheet structure, styles, relationships (see FormatParser.Document.XLSX)
   - PPTX: document properties, slide geometry, presentation structure, relationships (see FormatParser.Document.PPTX)
@@ -107,13 +108,9 @@ defmodule FormatParser.Document do
       <<"%PDF", _::binary>> -> Document.PDF.parse(file)
       <<_::binary-size(60), "BOOKMOBI", _::binary>> -> Document.MOBI.parse(file)
       <<"PK", 0x03, 0x04, _rest::binary>> -> parse_zip_based_format(file)
-      <<0xD0, 0xCF, 0x11, 0xE0, _::binary>> -> parse_doc(file)
+      <<0xD0, 0xCF, 0x11, 0xE0, 0xA1, 0xB1, 0x1A, 0xE1, _::binary>> -> Document.DOC.parse(file)
       _ -> {:error, file}
     end
-  end
-
-  defp parse_doc(<<_::binary>>) do
-    %Document{format: :doc}
   end
 
   # ZIP-based format detection

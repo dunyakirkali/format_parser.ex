@@ -37,6 +37,7 @@ defmodule FormatParser.Mixfile do
           "docs/odp-metadata.md",
           "docs/odf-formula-metadata.md",
           "docs/rtf-metadata.md",
+          "docs/doc-metadata.md",
           "docs/exr-metadata.md",
           "docs/heif-avif-metadata.md",
           "docs/ico-cur-metadata.md",

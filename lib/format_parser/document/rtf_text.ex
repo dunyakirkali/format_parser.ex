@@ -153,6 +153,11 @@ defmodule FormatParser.Document.RTFText do
   defp decode_byte(c, table) when is_tuple(table), do: elem(table, c - 128)
   defp decode_byte(_, _), do: 0xFFFD
 
+  @doc "Decodes a byte run in a supported single-byte or Unicode codepage."
+  @spec decode_bytes(binary(), integer()) :: binary()
+  def decode_bytes(data, 1200), do: valid_unicode(data, {:utf16, :little})
+  def decode_bytes(data, cp), do: bytes(data, cp)
+
   @doc "Whether the byte codepage can be decoded without replacement of unknown high bytes."
   @spec supported?(integer()) :: boolean()
   def supported?(cp), do: cp in [65_001, 28_591] or Map.has_key?(@tables, cp)
