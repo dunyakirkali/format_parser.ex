@@ -31,6 +31,7 @@ defmodule FormatParser.Document do
   - XLSX: document properties, workbook and sheet structure, styles, relationships (see FormatParser.Document.XLSX)
   - PPTX: document properties, slide geometry, presentation structure, relationships (see FormatParser.Document.PPTX)
   - EPUB: OCF/OPF 2 and 3 publication metadata, manifest, spine, navigation (see FormatParser.Document.EPUB)
+  - ODT: OpenDocument package, root properties, structure, styles and geometry (see FormatParser.Document.ODT)
 
   """
 
@@ -124,8 +125,7 @@ defmodule FormatParser.Document do
         if epub do
           Document.EPUB.parse(zip)
         else
-          {package, zip} = Document.OPC.package(zip)
-          parse_opc(zip, package, file)
+          parse_odf_or_opc(zip, file)
         end
 
       _ ->
@@ -134,8 +134,23 @@ defmodule FormatParser.Document do
           contains_zip_entry?(file, "word/"),
           contains_zip_entry?(file, "xl/"),
           contains_zip_entry?(file, "ppt/"),
-          epub?(file)
+          epub?(file),
+          true
         )
+    end
+  end
+
+  defp parse_odf_or_opc(zip, file) do
+    case Document.ODFPackage.detect(zip) do
+      {:odt, mime, zip} ->
+        Document.ODT.parse(zip, mime)
+
+      {format, _, _} when format in [:ods, :odp, :odf] ->
+        %Document{format: format}
+
+      {_, _, zip} ->
+        {package, zip} = Document.OPC.package(zip)
+        parse_opc(zip, package, file)
     end
   end
 
@@ -162,12 +177,13 @@ defmodule FormatParser.Document do
           Enum.any?(keys, &String.starts_with?(&1, "word/")),
           Enum.any?(keys, &String.starts_with?(&1, "xl/")),
           Enum.any?(keys, &String.starts_with?(&1, "ppt/")),
+          false,
           false
         )
     end
   end
 
-  defp legacy_zip_detection(file, word_entry?, xlsx_entry?, ppt_entry?, epub_entry?) do
+  defp legacy_zip_detection(file, word_entry?, xlsx_entry?, ppt_entry?, epub_entry?, legacy_odf?) do
     cond do
       # EPUB format - check mimetype content
       epub_entry? ->
@@ -183,8 +199,11 @@ defmodule FormatParser.Document do
       ppt_entry? ->
         %Document{format: :pptx, intrinsics: %{complete: false, warnings: [:unverified_package]}}
 
-      true ->
+      legacy_odf? ->
         parse_opendocument_or_unknown(file)
+
+      true ->
+        {:error, file}
     end
   end
 
@@ -192,7 +211,7 @@ defmodule FormatParser.Document do
   defp parse_opendocument_or_unknown(file) do
     cond do
       odt?(file) ->
-        %Document{format: :odt}
+        %Document{format: :odt, intrinsics: %{complete: false, warnings: [:unverified_package]}}
 
       ods?(file) ->
         %Document{format: :ods}
