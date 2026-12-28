@@ -172,7 +172,7 @@ fully interpreted. Embedded metadata varies by file and format.
 
 ### Fonts, archives and data
 
-TrueType, OpenType CFF and WOFF1 fonts support detailed metadata extraction. WOFF2 provides container and table-directory metadata; other formats in these categories currently focus on detection.
+TrueType, OpenType CFF, WOFF1 and Windows FON fonts support detailed metadata extraction. WOFF2 provides container and table-directory metadata; other formats in these categories currently focus on detection.
 
 | Category | Format atoms |
 | --- | --- |
@@ -180,14 +180,14 @@ TrueType, OpenType CFF and WOFF1 fonts support detailed metadata extraction. WOF
 | Font | `:otf` ([detailed metadata](docs/otf-metadata.md): shared SFNT metadata and CFF1/CFF2 outline descriptors) |
 | Font | `:woff` ([detailed metadata](docs/woff-metadata.md): WOFF1 directory, compression, checksums, XML metadata and embedded SFNT metadata) |
 | Font | `:woff2` ([container metadata](docs/woff2-metadata.md): header, table/collection directories, transforms and compression descriptors; Brotli payload not decoded) |
-| Font | `:fon` (detection only) |
+| Font | `:fon` ([detailed metadata](docs/fon-metadata.md): Windows resource-only NE/FNT headers, names, character ranges, bitmap/vector inventory and FONTDIR) |
 | Archive | `:zip`, `:rar`, `:"7z"`, `:gz`, `:bz2`, `:xz`, `:tar`, `:iso`, `:zstd` |
 | Data | `:pqt` (Parquet), `:sqlite3`, `:duckdb`, `:arrow`, `:feather` (v1) |
 
 Detection is based on recognized signatures and selected container markers, not
-every possible variant or extension. For example, the current FON reader uses
-the broad MZ signature and should not be used to distinguish fonts from
-Windows executables.
+every possible variant or extension. FON detection requires a resource-only
+Windows NE module with a readable FNT resource; bare MZ/DOS, PE and
+code-bearing NE executables are not treated as fonts.
 
 ## Contributing
 

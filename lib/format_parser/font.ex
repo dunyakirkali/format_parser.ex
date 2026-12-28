@@ -17,6 +17,7 @@ defmodule FormatParser.Font do
   | `:woff2` | .woff2 | Web Open Font Format 2 |
 
   TrueType, OpenType CFF and WOFF1 files provide detailed SFNT metadata in the intrinsics map.
+  Windows FON libraries expose bounded NE/FNT and FONTDIR metadata.
   WOFF2 exposes container and table/collection directory metadata, but
   not Brotli-compressed inner SFNT data. See the format coverage guides for limits.
 
@@ -78,8 +79,8 @@ defmodule FormatParser.Font do
 
   defp parse_font(file) do
     case file do
-      <<0x4D, 0x5A, x::binary>> ->
-        parse_fon(x)
+      <<0x4D, 0x5A, _::binary>> ->
+        Font.FON.parse(file)
 
       <<0x00, 0x01, 0x00, 0x00, _::binary>> ->
         Font.TTF.parse(file)
@@ -110,8 +111,4 @@ defmodule FormatParser.Font do
        do: Font.TTF.parse_sfnt(file, :otf)
 
   defp parse_otf(file), do: {:error, file}
-
-  defp parse_fon(<<_::binary>>) do
-    %Font{format: :fon}
-  end
 end
