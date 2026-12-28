@@ -19,6 +19,7 @@ defmodule FormatParser.Document do
   | `:odt` | .odt | OpenDocument Text |
   | `:ods` | .ods | OpenDocument Spreadsheet |
   | `:odp` | .odp | OpenDocument Presentation |
+  | `:odf` | .odf, .otf | OpenDocument Formula |
   | `:epub` | .epub | Electronic Publication |
   | `:mobi` | .mobi, .azw, .azw3 | Mobipocket / Kindle KF8 |
 
@@ -34,6 +35,7 @@ defmodule FormatParser.Document do
   - ODT: OpenDocument package, root properties, structure, styles and geometry (see FormatParser.Document.ODT)
   - ODS: OpenDocument spreadsheet properties, ordered sheets, dimensions, styles and structure (see FormatParser.Document.ODS)
   - ODP: OpenDocument presentation properties, ordered slides, geometry, styles and structure (see FormatParser.Document.ODP)
+  - ODF formula: package properties and MathML structural descriptors (see FormatParser.Document.ODFFormula)
 
   """
 
@@ -153,6 +155,13 @@ defmodule FormatParser.Document do
       {:odp, mime, zip} ->
         Document.ODP.parse(zip, mime)
 
+      {:odf, mime, zip}
+      when mime in [
+             "application/vnd.oasis.opendocument.formula",
+             "application/vnd.oasis.opendocument.formula-template"
+           ] ->
+        Document.ODFFormula.parse(zip, mime)
+
       {:odf, _, _} ->
         %Document{format: :odf}
 
@@ -227,6 +236,10 @@ defmodule FormatParser.Document do
       odp?(file) ->
         %Document{format: :odp, intrinsics: %{complete: false, warnings: [:unverified_package]}}
 
+      # Retain formula detection for incomplete archives without reading parts.
+      formula?(file) ->
+        %Document{format: :odf, intrinsics: %{complete: false, warnings: [:unverified_package]}}
+
       # Generic OpenDocument (has mimetype but we couldn't identify specific type)
       contains_zip_entry?(file, "mimetype") and contains_zip_entry?(file, "content.xml") ->
         %Document{format: :odf}
@@ -260,6 +273,11 @@ defmodule FormatParser.Document do
     contains_zip_entry?(file, "mimetype") and
       String.contains?(file, "application/vnd.oasis.opendocument.presentation")
   end
+
+  defp formula?(file),
+    do:
+      contains_zip_entry?(file, "mimetype") and contains_zip_entry?(file, "content.xml") and
+        String.contains?(file, "application/vnd.oasis.opendocument.formula")
 
   # EPUB - mimetype contains "application/epub+zip"
   defp epub?(file) do
