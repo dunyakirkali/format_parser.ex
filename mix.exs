@@ -4,7 +4,7 @@ defmodule FormatParser.Mixfile do
   def project do
     [
       app: :format_parser,
-      version: "2.20.0",
+      version: "2.21.0",
       elixir: "~> 1.4",
       start_permanent: Mix.env() == :prod,
       deps: deps(),
@@ -70,8 +70,8 @@ defmodule FormatParser.Mixfile do
     [
       files: ["test", "lib", "docs", "mix.exs", "README.md", "LICENSE*"],
       maintainers: ["Dunya Kirkali", "Onur Kucukkece"],
-      licenses: ["Apache 2.0"],
-      links: %{"GitHub" => "https://github.com/ahtung/format_parser.ex"}
+      licenses: ["Apache-2.0"],
+      links: %{"GitHub" => "https://github.com/dunyakirkali/format_parser.ex"}
     ]
   end
 
