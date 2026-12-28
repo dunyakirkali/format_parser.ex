@@ -13,8 +13,7 @@ defmodule FormatParser.Video do
   - AVI (Audio Video Interleave)
   - WMV (Windows Media Video)
   - MOV (QuickTime; see FormatParser.Video.BMFF for metadata)
-  - WebM
-  - MKV (Matroska)
+  - WebM and MKV (Matroska; see FormatParser.Video.Matroska for metadata)
   """
 
   @typedoc """
@@ -85,8 +84,8 @@ defmodule FormatParser.Video do
       <<0x30, 0x26, 0xB2, 0x75, _::binary>> ->
         parse_wmv(file)
 
-      <<0x1A, 0x45, 0xDF, 0xA3, rest::binary>> ->
-        parse_matroska(rest, file)
+      <<0x1A, 0x45, 0xDF, 0xA3, _::binary>> ->
+        Video.Matroska.parse(file)
 
       _ ->
         {:error, file}
@@ -104,15 +103,4 @@ defmodule FormatParser.Video do
   defp parse_wmv(<<_::binary>>) do
     %Video{format: :wmv}
   end
-
-  defp parse_webm(<<_::binary>>) do
-    %Video{format: :webm}
-  end
-
-  defp parse_mkv(<<_::binary>>) do
-    %Video{format: :mkv}
-  end
-
-  defp parse_matroska(<<_::binary-size(27), "webm", _::binary>>, file), do: parse_webm(file)
-  defp parse_matroska(_, file), do: parse_mkv(file)
 end
