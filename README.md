@@ -156,7 +156,8 @@ fully interpreted. Embedded metadata varies by file and format.
 | Format atom(s) | Extracted metadata |
 | --- | --- |
 | `:mp4`, `:mov` | [Detailed](docs/mp4-mov-metadata.md): movie/track timing, coded/display dimensions, visual and audio codec metadata, color, aspect, sample tables, fragmentation and QuickTime/iTunes tags |
-| `:flv`, `:avi`, `:wmv`, `:webm`, `:mkv` | Detection only |
+| `:webm`, `:mkv` | [Detailed](docs/matroska-webm-metadata.md): EBML header, segment/track timing, coded/display dimensions, color/HDR, codec configuration, tags, chapters, attachments and cue/seek indexes |
+| `:flv`, `:avi`, `:wmv` | Detection only |
 
 ### Fonts, archives and data
 
