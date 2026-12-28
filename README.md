@@ -148,7 +148,8 @@ fully interpreted. Embedded metadata varies by file and format.
 | --- | --- |
 | `:mobi` (.mobi, .azw, .azw3) | [Detailed](docs/mobi-metadata.md): MOBI/KF8/hybrid headers, EXTH metadata, title, authors, publisher, ISBN, language, cover references |
 | `:pdf` | [Detailed PDF metadata](docs/pdf-metadata.md): page tree, Info/XMP, geometry, forms, attachments and encryption descriptors |
-| `:rtf`, `:doc`, `:docx`, `:xlsx`, `:pptx`, `:odt`, `:ods`, `:odp`, `:odf`, `:epub` | Detection only |
+| `:docx` | [Detailed DOCX metadata](docs/docx-metadata.md): OPC package, properties, document structure, settings and relationships |
+| `:rtf`, `:doc`, `:xlsx`, `:pptx`, `:odt`, `:ods`, `:odp`, `:odf`, `:epub` | Detection only |
 
 ### Video
 
