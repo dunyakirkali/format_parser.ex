@@ -74,6 +74,15 @@ defmodule FormatParser.Video.BMFFCodec do
     end
   end
 
+  @doc "Decodes a bounded decoder configuration record shared by ISO BMFF and FLV."
+  @spec decoder_configuration(binary(), binary()) :: map() | nil
+  def decoder_configuration(type, data)
+      when type in ["avcC", "hvcC", "av1C", "vpcC"] and byte_size(data) <= 65_536 do
+    interpret(%{type: type, data: data, offset: 0, data_length: byte_size(data)})
+  end
+
+  def decoder_configuration(_, _), do: nil
+
   defp interpret(%{type: type} = box) when type in @shared do
     [result] = HEIFProperties.parse([box], 65_536)
     value = result[:value] || %{warning: :invalid_configuration}

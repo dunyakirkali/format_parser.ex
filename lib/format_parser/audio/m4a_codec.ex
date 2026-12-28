@@ -279,7 +279,9 @@ defmodule FormatParser.Audio.M4ACodec do
     }
   end
 
-  defp descriptor(5, data, _), do: %{audio_specific_config: asc(data), raw: Boxes.raw(data)}
+  defp descriptor(5, data, _),
+    do: %{audio_specific_config: audio_specific_config(data), raw: Boxes.raw(data)}
+
   defp descriptor(_, data, _), do: Boxes.raw(data)
 
   defp optional_word(rest, 0), do: {nil, rest}
@@ -293,7 +295,9 @@ defmodule FormatParser.Audio.M4ACodec do
 
   defp optional_url(_, _), do: nil
 
-  defp asc(data) do
+  @doc "Decodes an AAC AudioSpecificConfig (also carried directly in FLV sequence headers)."
+  @spec audio_specific_config(binary()) :: map() | nil
+  def audio_specific_config(data) do
     with {type, rest} <- object_type(data),
          {rate, index, rest} <- sample_rate(rest),
          <<channels::4, rest::bitstring>> <- rest do
