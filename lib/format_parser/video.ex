@@ -8,7 +8,7 @@ defmodule FormatParser.Video do
 
   ## Supported Formats
 
-  - FLV (Flash Video)
+  - FLV (Flash Video; see FormatParser.Video.FLV for metadata)
   - MP4 (MPEG-4 Part 14; see FormatParser.Video.BMFF for metadata)
   - AVI (Audio Video Interleave; see FormatParser.Video.AVI for metadata)
   - WMV (Windows Media Video / ASF; see FormatParser.Video.ASF for metadata)
@@ -71,8 +71,8 @@ defmodule FormatParser.Video do
 
   defp parse_video(file) do
     case file do
-      <<"FLV", 0x01, x::binary>> ->
-        parse_flv(x)
+      <<"FLV", 0x01, _::binary>> ->
+        Video.FLV.parse(file)
 
       <<_::32, type::binary-size(4), _::binary>>
       when type in ["ftyp", "moov", "mdat", "free", "wide", "skip"] ->
@@ -90,9 +90,5 @@ defmodule FormatParser.Video do
       _ ->
         {:error, file}
     end
-  end
-
-  defp parse_flv(<<_::binary>>) do
-    %Video{format: :flv}
   end
 end
