@@ -1,0 +1,61 @@
+%PDF-1.6
+%âãÏÓ
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R /Version /1.7 /Lang (en-US) /Metadata 7 0 R /MarkInfo << /Marked true >> /ViewerPreferences << /DisplayDocTitle true >> /AcroForm << /Fields [8 0 R] >> /Names << /EmbeddedFiles << /Names [(example.txt) 9 0 R] >> >> /AF [9 0 R] >>
+endobj
+2 0 obj
+<< /Type /Pages /Count 2 /Kids [3 0 R 4 0 R] /MediaBox [0 0 612 792] /CropBox [10 20 602 772] /Rotate 90 /Resources << >> >>
+endobj
+3 0 obj
+<< /Type /Page /Parent 2 0 R /Contents 5 0 R /Annots [8 0 R] >>
+endobj
+4 0 obj
+<< /Type /Page /Parent 2 0 R /Contents 5 0 R /MediaBox [0 0 200 300] /CropBox [0 0 200 300] /Rotate 0 /UserUnit 2 >>
+endobj
+5 0 obj
+<< /Length 0  >>
+stream
+
+endstream
+endobj
+6 0 obj
+<< /Title <FEFF004500780061006D0070006C00650020005000440046> /Author (Sample) /Subject (Test \(literal\) \101) /CreationDate (D:20260102123045+01'00') /ModDate (D:202602) /Custom (Example) >>
+endobj
+7 0 obj
+<< /Length 219 /Type /Metadata /Subtype /XML /Filter /FlateDecode >>
+stream
+xœ]ÁnÃ †_¥bçÄKv
+J"MÊzú,8®ÂŞ¾$ VİíÇ|şî#Æ$qŠFÛÀãÀ„\§¼—½—¿LçB¤ÓÀ~‰Ø¶­Ş>êÕ_¡éºŞ[hÛ*Uø³$beÃ[Lf¯©Õ‘œwóú°ÈP£AKšºVX'¡äË\¡”9zö;°”Lx¹Ö¦Ùræ¤Hc~Å§¦´ÚÍ\{X¬$.â¦‰_Q§ñô={Èà˜ÃÑ
+OüûU©¤E¥ôXëxâJy
+endstream
+endobj
+8 0 obj
+<< /Type /Annot /Subtype /Widget /FT /Tx /T (Example field) /V (NOT RETURNED) /Rect [10 10 100 30] /P 3 0 R /F 4 >>
+endobj
+9 0 obj
+<< /Type /Filespec /F (example.txt) /UF (example.txt) /AFRelationship /Data /EF << /F 10 0 R >> >>
+endobj
+10 0 obj
+<< /Length 20 /Type /EmbeddedFile /Subtype /text#2Fplain /Params << /Size 20 >> >>
+stream
+synthetic attachment
+endstream
+endobj
+xref
+0 11
+0000000000 65535 f 
+0000000015 00000 n 
+0000000291 00000 n 
+0000000431 00000 n 
+0000000510 00000 n 
+0000000642 00000 n 
+0000000692 00000 n 
+0000000899 00000 n 
+0000001220 00000 n 
+0000001351 00000 n 
+0000001465 00000 n 
+trailer
+<< /Size 11 /Root 1 0 R /Info 6 0 R /ID [<0123456789ABCDEF> <0123456789ABCDEF>] >>
+startxref
+1602
+%%EOF
