@@ -22,11 +22,20 @@ defmodule FormatParser.Audio.M4ATags do
       |> Enum.flat_map(&metadata/1)
       |> Enum.take(@tag_limit)
 
+    legacy_data =
+      boxes
+      |> Boxes.descendants("udta")
+      |> Enum.take(32)
+      |> Enum.flat_map(&legacy/1)
+      |> Enum.take(@tag_limit)
+
     tags =
       Enum.reduce(items, %{}, fn item, acc ->
         values = Enum.map(item.values, & &1.value)
         Map.update(acc, item.key, values, &(&1 ++ values))
       end)
+
+    tags = Enum.reduce(legacy_data, tags, &legacy_tag/2)
 
     %{
       items: items,
@@ -39,12 +48,7 @@ defmodule FormatParser.Audio.M4ATags do
         |> Enum.filter(&(&1.uuid == @xmp_uuid))
         |> Enum.take(16)
         |> Enum.map(&Boxes.raw(&1.data)),
-      legacy_user_data:
-        boxes
-        |> Boxes.descendants("udta")
-        |> Enum.take(32)
-        |> Enum.flat_map(&legacy/1)
-        |> Enum.take(@tag_limit)
+      legacy_user_data: legacy_data
     }
   end
 
@@ -206,6 +210,39 @@ defmodule FormatParser.Audio.M4ATags do
   defp legacy(udta) do
     udta.children
     |> Enum.reject(&(&1.type in ["meta", "chpl", "ID32"]))
-    |> Enum.map(fn box -> %{type: box.type, offset: box.offset, raw: Boxes.raw(box.data)} end)
+    |> Enum.map(&legacy_record/1)
   end
+
+  defp legacy_record(box) do
+    base = %{type: box.type, offset: box.offset, raw: Boxes.raw(box.data)}
+
+    case box.type do
+      <<0xA9, _::24>> -> Map.put(base, :text_records, legacy_text(box.data, 32, []))
+      _ -> base
+    end
+  end
+
+  defp legacy_text(<<length::16, lang::16, rest::binary>>, left, acc)
+       when left > 0 and length <= byte_size(rest) do
+    <<value::binary-size(length), tail::binary>> = rest
+
+    record = %{
+      language_raw: lang,
+      text: copy_prefix(value, 4096),
+      length: length,
+      truncated: length > 4096
+    }
+
+    legacy_text(tail, left - 1, [record | acc])
+  end
+
+  defp legacy_text(_, _, acc), do: Enum.reverse(acc)
+
+  defp legacy_tag(%{type: type, text_records: [_ | _] = records}, tags) do
+    key = :unicode.characters_to_binary(type, :latin1)
+    values = Enum.map(records, & &1.text)
+    Map.update(tags, key, values, &(&1 ++ values))
+  end
+
+  defp legacy_tag(_, tags), do: tags
 end

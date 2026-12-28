@@ -151,13 +151,19 @@ fully interpreted. Embedded metadata varies by file and format.
 | `:pdf` | Basic: page count for supported linearized PDFs |
 | `:rtf`, `:doc`, `:docx`, `:xlsx`, `:pptx`, `:odt`, `:ods`, `:odp`, `:odf`, `:epub` | Detection only |
 
-### Video, fonts, archives and data
+### Video
+
+| Format atom(s) | Extracted metadata |
+| --- | --- |
+| `:mp4`, `:mov` | [Detailed](docs/mp4-mov-metadata.md): movie/track timing, coded/display dimensions, visual and audio codec metadata, color, aspect, sample tables, fragmentation and QuickTime/iTunes tags |
+| `:flv`, `:avi`, `:wmv`, `:webm`, `:mkv` | Detection only |
+
+### Fonts, archives and data
 
 These categories currently focus on format detection.
 
 | Category | Format atoms |
 | --- | --- |
-| Video | `:flv`, `:mp4`, `:avi`, `:wmv`, `:mov`, `:webm`, `:mkv` |
 | Font | `:ttf`, `:otf`, `:fon`, `:woff`, `:woff2` |
 | Archive | `:zip`, `:rar`, `:"7z"`, `:gz`, `:bz2`, `:xz`, `:tar`, `:iso`, `:zstd` |
 | Data | `:pqt` (Parquet), `:sqlite3`, `:duckdb`, `:arrow`, `:feather` (v1) |

@@ -15,7 +15,7 @@ reader. It does not change the video/image parsers. Files must start with `ftyp`
 | Decoder metadata | `esds` MPEG-4 descriptors and AudioSpecificConfig (core and explicit SBR/PS extensions); ALAC decoder config; Opus `dOps`; FLAC `dfLa`; AC-3 `dac3`; `btrt`, channel layout `chan`, format/scheme fields and bounded encryption metadata in `sinf`. Unknown codecs/configurations retain identifiers and bounded raw prefixes. |
 | Sample tables | `stts`, signed v1 `ctts`, `stsz` / compact `stz2` including 4-bit entries, `stsc`, `stco` / `co64`, `stss`, `sdtp`, `sbgp` and group description envelopes. Entries and aggregate completeness reported separately. |
 | Fragmented files | `trex` defaults, `moof`/`mfhd` sequence, `traf`/`tfhd` overrides, `tfdt` timestamps (v0/v1), `trun` optional fields and per-sample timing, size, flags and composition offsets. Fragment count, observed decode extent, sum of sample durations, media byte counts and sample counts where complete. |
-| Metadata | Ordered iTunes `ilst` entries (including repeated and freeform `----` keys), QuickTime numeric key lookup via `keys`, UTF-8/UTF-16, signed/unsigned and finite floating-point values, track/disc numbers, genre IDs, artwork type/size/bounded prefix, Nero chapter list `chpl`, embedded ID3 `ID32`, XMP UUID prefix, opaque legacy `udta` entries. |
+| Metadata | Ordered iTunes `ilst` entries (including repeated and freeform `----` keys), QuickTime numeric key lookup via `keys`, UTF-8/UTF-16, signed/unsigned and finite floating-point values, track/disc numbers, genre IDs, artwork type/size/bounded prefix, Nero chapter list `chpl`, embedded ID3 `ID32`, XMP UUID prefix, legacy `udta` entries including length/language-prefixed text when present. |
 
 `sample_count` counts media samples/packets, not decoded PCM frames. The first
 sample description of the first enabled audio track (or first audio track) drives
@@ -39,7 +39,7 @@ Unknown boxes remain inventoried but do not imply their payload was interpreted.
 
 No elementary stream decode, media sample extraction, full ISO BMFF conformance
 validation, DRM decryption, arbitrary MPEG descriptor/codec support, PCE/sync
-extension interpretation for all AAC object types, full QuickTime legacy text,
+extension interpretation for all AAC object types, all QuickTime legacy text varieties,
 XML interpretation, external media retrieval or timeline rendering is attempted.
 Data and external reference records are never used as instructions. A standalone
 fragment without initialization metadata cannot determine the missing audio
