@@ -27,6 +27,7 @@ defmodule FormatParser.Document do
 
   Some formats provide additional metadata in the `intrinsics` field:
 
+  - RTF: document information, layout, font/style/color tables and structural counts (see FormatParser.Document.RTF)
   - PDF: page count, geometry, document information, XMP and structural descriptors (see FormatParser.Document.PDF)
   - DOCX: document properties, package relationships and WordprocessingML structure (see FormatParser.Document.DOCX)
   - XLSX: document properties, workbook and sheet structure, styles, relationships (see FormatParser.Document.XLSX)
@@ -102,17 +103,13 @@ defmodule FormatParser.Document do
 
   defp parse_document(file) do
     case file do
-      <<0x7B, 0x5C, 0x72, 0x74, 0x66, 0x31, x::binary>> -> parse_rtf(x)
+      <<0x7B, 0x5C, 0x72, 0x74, 0x66, 0x31, _::binary>> -> Document.RTF.parse(file)
       <<"%PDF", _::binary>> -> Document.PDF.parse(file)
       <<_::binary-size(60), "BOOKMOBI", _::binary>> -> Document.MOBI.parse(file)
       <<"PK", 0x03, 0x04, _rest::binary>> -> parse_zip_based_format(file)
       <<0xD0, 0xCF, 0x11, 0xE0, _::binary>> -> parse_doc(file)
       _ -> {:error, file}
     end
-  end
-
-  defp parse_rtf(<<_x::binary>>) do
-    %Document{format: :rtf}
   end
 
   defp parse_doc(<<_::binary>>) do
