@@ -135,7 +135,7 @@ fully interpreted. Embedded metadata varies by file and format.
 | `:wav` | [Detailed](docs/wav-metadata.md): RIFF/RIFX/RF64/BW64, codec, channels, duration, cue/loop, broadcast, ADM and chunk inventory |
 | `:vorbis` | [Detailed](docs/ogg-metadata.md): sample properties, bitrate hints, tags, pictures, duration and Ogg streams/pages |
 | `:opus` | [Detailed](docs/ogg-metadata.md): input rate, 48 kHz timeline, channel mappings, gain, tags, pictures and duration |
-| `:aiff` | Basic: channels, frame count, bit depth |
+| `:aiff`, `:aifc` | [Detailed](docs/aiff-metadata.md): extended sample rate, codec, duration, markers, comments, instrument loops, ID3 and chunk inventory |
 | `:flac` | [Detailed](docs/flac-metadata.md): stream properties, duration, tags, seek/cue tables, pictures and block inventory |
 | `:midi` | Basic: MIDI format, track count, time division |
 | `:oggflac` | [Detailed](docs/ogg-metadata.md): Ogg FLAC mapping and native FLAC blocks, tags and duration |
