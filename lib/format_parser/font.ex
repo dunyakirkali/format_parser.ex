@@ -16,7 +16,7 @@ defmodule FormatParser.Font do
   | `:woff` | .woff | Web Open Font Format |
   | `:woff2` | .woff2 | Web Open Font Format 2 |
 
-  TrueType files provide detailed SFNT metadata in the intrinsics map.
+  TrueType and OpenType CFF files provide detailed SFNT metadata in the intrinsics map.
   See FormatParser.Font.TTF for the parser and the coverage guide for limits.
 
   ## Examples
@@ -87,8 +87,8 @@ defmodule FormatParser.Font do
       when count in 1..1024 and byte_size(file) >= 12 + count * 16 ->
         Font.TTF.parse(file)
 
-      <<"OTTO", 0x00, x::binary>> ->
-        parse_otf(x)
+      <<"OTTO", _::binary>> ->
+        parse_otf(file)
 
       <<"wOFF", x::binary>> ->
         parse_woff(x)
@@ -101,9 +101,14 @@ defmodule FormatParser.Font do
     end
   end
 
-  defp parse_otf(<<_::binary>>) do
-    %Font{format: :otf}
-  end
+  defp parse_otf(<<"OTTO", 0x00, _::binary>> = file),
+    do: Font.TTF.parse_sfnt(file, :otf)
+
+  defp parse_otf(<<"OTTO", count::16, _::binary>> = file)
+       when count in 256..1024 and byte_size(file) >= 12 + count * 16,
+       do: Font.TTF.parse_sfnt(file, :otf)
+
+  defp parse_otf(file), do: {:error, file}
 
   defp parse_fon(<<_::binary>>) do
     %Font{format: :fon}

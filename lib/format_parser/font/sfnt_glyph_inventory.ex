@@ -10,7 +10,12 @@ defmodule FormatParser.Font.SFNTGlyphInventory do
   def parse(state, metrics) do
     glyphs = get_in(metrics, ["maxp", :glyph_count])
     format = get_in(metrics, ["head", :index_to_loca_format])
-    {loca, lw} = loca(state, glyphs, format)
+
+    {loca, lw} =
+      if state.header[:signature] == "OTTO" and is_nil(SFNT.descriptor(state, "loca")),
+        do: {nil, nil},
+        else: loca(state, glyphs, format)
+
     {horizontal, hw} = metric(state, metrics, glyphs, "hhea", "hmtx", true)
     {vertical, vw} = metric(state, metrics, glyphs, "vhea", "vmtx", false)
 
