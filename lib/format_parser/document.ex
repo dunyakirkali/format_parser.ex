@@ -29,6 +29,7 @@ defmodule FormatParser.Document do
   - PDF: page count, geometry, document information, XMP and structural descriptors (see FormatParser.Document.PDF)
   - DOCX: document properties, package relationships and WordprocessingML structure (see FormatParser.Document.DOCX)
   - XLSX: document properties, workbook and sheet structure, styles, relationships (see FormatParser.Document.XLSX)
+  - PPTX: document properties, slide geometry, presentation structure, relationships (see FormatParser.Document.PPTX)
 
   """
 
@@ -125,7 +126,8 @@ defmodule FormatParser.Document do
         legacy_zip_detection(
           file,
           contains_zip_entry?(file, "word/"),
-          contains_zip_entry?(file, "xl/")
+          contains_zip_entry?(file, "xl/"),
+          contains_zip_entry?(file, "ppt/")
         )
     end
   end
@@ -133,6 +135,7 @@ defmodule FormatParser.Document do
   defp parse_opc(zip, package, file) do
     docx = Document.DOCX.detect(zip, package)
     xlsx = Document.XLSX.detect(zip, package)
+    pptx = Document.PPTX.detect(zip, package)
 
     cond do
       is_binary(docx) ->
@@ -141,18 +144,22 @@ defmodule FormatParser.Document do
       is_binary(xlsx) ->
         Document.XLSX.parse(zip, package, xlsx)
 
+      is_binary(pptx) ->
+        Document.PPTX.parse(zip, package, pptx)
+
       true ->
         keys = Map.keys(zip.entries)
 
         legacy_zip_detection(
           file,
           Enum.any?(keys, &String.starts_with?(&1, "word/")),
-          Enum.any?(keys, &String.starts_with?(&1, "xl/"))
+          Enum.any?(keys, &String.starts_with?(&1, "xl/")),
+          Enum.any?(keys, &String.starts_with?(&1, "ppt/"))
         )
     end
   end
 
-  defp legacy_zip_detection(file, word_entry?, xlsx_entry?) do
+  defp legacy_zip_detection(file, word_entry?, xlsx_entry?, ppt_entry?) do
     cond do
       # EPUB format - check mimetype content
       epub?(file) ->
@@ -165,8 +172,8 @@ defmodule FormatParser.Document do
       xlsx_entry? ->
         %Document{format: :xlsx, intrinsics: %{complete: false, warnings: [:unverified_package]}}
 
-      contains_zip_entry?(file, "ppt/") ->
-        %Document{format: :pptx}
+      ppt_entry? ->
+        %Document{format: :pptx, intrinsics: %{complete: false, warnings: [:unverified_package]}}
 
       true ->
         parse_opendocument_or_unknown(file)
