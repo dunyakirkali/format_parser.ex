@@ -30,6 +30,7 @@ defmodule FormatParser.Document do
   - DOCX: document properties, package relationships and WordprocessingML structure (see FormatParser.Document.DOCX)
   - XLSX: document properties, workbook and sheet structure, styles, relationships (see FormatParser.Document.XLSX)
   - PPTX: document properties, slide geometry, presentation structure, relationships (see FormatParser.Document.PPTX)
+  - EPUB: OCF/OPF 2 and 3 publication metadata, manifest, spine, navigation (see FormatParser.Document.EPUB)
 
   """
 
@@ -118,16 +119,22 @@ defmodule FormatParser.Document do
   defp parse_zip_based_format(file) do
     case Document.OPCZIP.open(file) do
       {:ok, zip} ->
-        {package, zip} = Document.OPC.package(zip)
+        {epub, zip} = Document.EPUB.detect(zip)
 
-        parse_opc(zip, package, file)
+        if epub do
+          Document.EPUB.parse(zip)
+        else
+          {package, zip} = Document.OPC.package(zip)
+          parse_opc(zip, package, file)
+        end
 
       _ ->
         legacy_zip_detection(
           file,
           contains_zip_entry?(file, "word/"),
           contains_zip_entry?(file, "xl/"),
-          contains_zip_entry?(file, "ppt/")
+          contains_zip_entry?(file, "ppt/"),
+          epub?(file)
         )
     end
   end
@@ -154,16 +161,17 @@ defmodule FormatParser.Document do
           file,
           Enum.any?(keys, &String.starts_with?(&1, "word/")),
           Enum.any?(keys, &String.starts_with?(&1, "xl/")),
-          Enum.any?(keys, &String.starts_with?(&1, "ppt/"))
+          Enum.any?(keys, &String.starts_with?(&1, "ppt/")),
+          false
         )
     end
   end
 
-  defp legacy_zip_detection(file, word_entry?, xlsx_entry?, ppt_entry?) do
+  defp legacy_zip_detection(file, word_entry?, xlsx_entry?, ppt_entry?, epub_entry?) do
     cond do
       # EPUB format - check mimetype content
-      epub?(file) ->
-        %Document{format: :epub}
+      epub_entry? ->
+        %Document{format: :epub, intrinsics: %{complete: false, warnings: [:unverified_package]}}
 
       # Microsoft Office Open XML formats
       word_entry? ->
