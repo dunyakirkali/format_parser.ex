@@ -6,6 +6,7 @@ defmodule FormatParser.Document.ODFStyles do
   alias FormatParser.Document.ODFPackage
   @office "urn:oasis:names:tc:opendocument:xmlns:office:1.0"
   @style "urn:oasis:names:tc:opendocument:xmlns:style:1.0"
+  @table "urn:oasis:names:tc:opendocument:xmlns:table:1.0"
   @text "urn:oasis:names:tc:opendocument:xmlns:text:1.0"
   @fo "urn:oasis:names:tc:opendocument:xmlns:xsl-fo-compatible:1.0"
   @svg "urn:oasis:names:tc:opendocument:xmlns:svg-compatible:1.0"
@@ -20,6 +21,8 @@ defmodule FormatParser.Document.ODFStyles do
       version: nil,
       styles: [],
       style_count: 0,
+      current_table_style: nil,
+      table_visibility: %{},
       families: %{},
       page_layouts: [],
       current_layout: nil,
@@ -57,9 +60,26 @@ defmodule FormatParser.Document.ODFStyles do
       acc
       | styles: if(acc.style_count < @max, do: [value | acc.styles], else: acc.styles),
         style_count: acc.style_count + 1,
-        families: histogram(acc.families, key)
+        families: histogram(acc.families, key),
+        current_table_style: if(key == "table", do: value["name"])
     }
   end
+
+  def event(
+        {:start, [{"table-properties", @style}, {"style", @style} | _], attrs},
+        %{current_table_style: name} = acc
+      )
+      when is_binary(name) and map_size(acc.table_visibility) < @max do
+    case attrs[{"display", @table}] do
+      value when value in ["true", "1", "false", "0"] ->
+        %{acc | table_visibility: Map.put(acc.table_visibility, name, value in ["false", "0"])}
+
+      _ ->
+        acc
+    end
+  end
+
+  def event({:end, [{"style", @style} | _]}, acc), do: %{acc | current_table_style: nil}
 
   def event({:start, [{"page-layout", @style}, {parent, @office} | _], attrs}, acc)
       when parent in ["styles", "automatic-styles"] do
@@ -203,7 +223,8 @@ defmodule FormatParser.Document.ODFStyles do
   @doc "Finalizes style summaries in document order."
   @spec finish(map()) :: map()
   def finish(value) do
-    result = Map.drop(value, [:current_layout, :current_master, :current_list])
+    result =
+      Map.drop(value, [:current_layout, :current_master, :current_list, :current_table_style])
 
     Enum.reduce(
       [:styles, :page_layouts, :master_pages, :list_styles, :font_faces],

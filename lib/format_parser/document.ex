@@ -32,6 +32,7 @@ defmodule FormatParser.Document do
   - PPTX: document properties, slide geometry, presentation structure, relationships (see FormatParser.Document.PPTX)
   - EPUB: OCF/OPF 2 and 3 publication metadata, manifest, spine, navigation (see FormatParser.Document.EPUB)
   - ODT: OpenDocument package, root properties, structure, styles and geometry (see FormatParser.Document.ODT)
+  - ODS: OpenDocument spreadsheet properties, ordered sheets, dimensions, styles and structure (see FormatParser.Document.ODS)
 
   """
 
@@ -145,7 +146,10 @@ defmodule FormatParser.Document do
       {:odt, mime, zip} ->
         Document.ODT.parse(zip, mime)
 
-      {format, _, _} when format in [:ods, :odp, :odf] ->
+      {:ods, mime, zip} ->
+        Document.ODS.parse(zip, mime)
+
+      {format, _, _} when format in [:odp, :odf] ->
         %Document{format: format}
 
       {_, _, zip} ->
@@ -214,7 +218,7 @@ defmodule FormatParser.Document do
         %Document{format: :odt, intrinsics: %{complete: false, warnings: [:unverified_package]}}
 
       ods?(file) ->
-        %Document{format: :ods}
+        %Document{format: :ods, intrinsics: %{complete: false, warnings: [:unverified_package]}}
 
       odp?(file) ->
         %Document{format: :odp}
