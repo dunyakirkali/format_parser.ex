@@ -157,7 +157,8 @@ fully interpreted. Embedded metadata varies by file and format.
 | `:odp` | [Detailed ODP metadata](docs/odp-metadata.md): presentation and slides, properties, geometry, styles, structure and resources |
 | `:odf` (formula, formula-template) | [Detailed ODF formula metadata](docs/odf-formula-metadata.md): package and root properties, MathML counts, table/case descriptors, security descriptors |
 | `:rtf` | [Detailed RTF metadata](docs/rtf-metadata.md): document information, layout, font/color/style/list tables, structural and protection descriptors |
-| `:doc`, other `:odf` subtypes | Detection only |
+| `:doc` | [Detailed legacy DOC metadata](docs/doc-metadata.md): compound-file directory, FIB, OLE properties, cached statistics, section descriptors |
+| Other `:odf` subtypes | Detection only |
 
 ### Video
 
