@@ -34,6 +34,7 @@ defmodule FormatParser.Mixfile do
           "docs/epub-metadata.md",
           "docs/odt-metadata.md",
           "docs/ods-metadata.md",
+          "docs/odp-metadata.md",
           "docs/exr-metadata.md",
           "docs/heif-avif-metadata.md",
           "docs/ico-cur-metadata.md",
