@@ -1,6 +1,6 @@
 defmodule FormatParser.Audio do
   alias __MODULE__
-  alias FormatParser.Audio.{AAC, AIFF, FLAC, ID3, MP3, Ogg, WAV}
+  alias FormatParser.Audio.{AAC, AIFF, FLAC, ID3, M4A, MP3, Ogg, WAV}
 
   @moduledoc """
   An Audio struct and functions.
@@ -19,7 +19,7 @@ defmodule FormatParser.Audio do
   | `:oggflac` | ✓           | ✓        | mapped FLAC metadata, Ogg stream/page metadata |
   | `:mp3`    | ✓           | ✓        | MPEG headers, durations, VBR, ID3 and APE tags |
   | `:aac`    | ✓           | ✓        | ADTS frames, ADIF programs, duration and ID3/APE metadata |
-  | `:m4a`    |             |          | |
+  | `:m4a`    | ✓           | ✓        | ISO BMFF tracks, codecs, sample tables, durations and iTunes metadata |
   | `:midi`   |             |          | format, num_tracks, time_division |
 
   """
@@ -106,8 +106,8 @@ defmodule FormatParser.Audio do
       <<0x7FF::11, _version::2, 1::2, _protection::1, _::binary>> ->
         MP3.parse(file)
 
-      <<_::binary-size(4), "ftypM4A ", _::binary>> ->
-        parse_m4a(file)
+      <<_::32, "ftyp", _::binary>> ->
+        M4A.parse(file)
 
       _ ->
         parse_aac_or_midi(file)
@@ -144,10 +144,6 @@ defmodule FormatParser.Audio do
   defp parse_aac_or_midi(<<"ADIF", _::binary>> = file), do: AAC.parse(file)
   defp parse_aac_or_midi(<<"MThd", x::binary>>), do: parse_midi(x)
   defp parse_aac_or_midi(file), do: {:error, file}
-
-  defp parse_m4a(<<_::binary>>) do
-    %Audio{format: :m4a}
-  end
 
   # MIDI file format
   # Header: MThd + length (4 bytes, always 6) + format (2 bytes) + num_tracks (2 bytes) + time_division (2 bytes)
