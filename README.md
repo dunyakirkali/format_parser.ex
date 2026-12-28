@@ -24,7 +24,7 @@ Add FormatParser to your `mix.exs`:
 ```elixir
 def deps do
   [
-    {:format_parser, "~> 2.14"}
+    {:format_parser, "~> 2.21"}
   ]
 end
 ```
@@ -33,9 +33,8 @@ Then run `mix deps.get`.
 
 The [Hex package](https://hex.pm/packages/format_parser) and
 [HexDocs](https://hexdocs.pm/format_parser) describe published releases.
-The coverage below describes the **current repository**, which includes metadata
-improvements not yet published on Hex. To try the latest development version,
-use the Git dependency instead (pin a commit for reproducible builds):
+To try the latest development version, use the Git dependency instead
+(pin a commit for reproducible builds):
 
 ```elixir
 {:format_parser, github: "dunyakirkali/format_parser.ex", branch: "master"}
