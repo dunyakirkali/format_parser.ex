@@ -54,7 +54,7 @@ defmodule FormatParser.Mixfile do
       {:excoveralls, "~> 0.18.5", only: :test},
       {:ex_doc, "~> 0.34", only: :dev},
       {:credo, "~> 1.7.11", only: [:dev, :test], runtime: false},
-      {:doctor, "~> 0.22.0", only: :dev},
+      {:doctor, "~> 0.23.0", only: :dev},
       {:dialyxir, "~> 1.4.5", only: [:dev], runtime: false}
     ]
   end
