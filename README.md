@@ -158,7 +158,8 @@ fully interpreted. Embedded metadata varies by file and format.
 | `:mp4`, `:mov` | [Detailed](docs/mp4-mov-metadata.md): movie/track timing, coded/display dimensions, visual and audio codec metadata, color, aspect, sample tables, fragmentation and QuickTime/iTunes tags |
 | `:webm`, `:mkv` | [Detailed](docs/matroska-webm-metadata.md): EBML header, segment/track timing, coded/display dimensions, color/HDR, codec configuration, tags, chapters, attachments and cue/seek indexes |
 | `:avi` | [Detailed](docs/avi-metadata.md): RIFF/OpenDML headers, stream timing, DIB/WAVE codec formats, INFO metadata, field and sample indexes, AVIX segments |
-| `:flv`, `:wmv` | Detection only |
+| `:wmv` | [Detailed](docs/wmv-asf-metadata.md): ASF object/stream headers, durations, codec formats, typed and scoped tags, index tables, markers and protection descriptors |
+| `:flv` | Detection only |
 
 ### Fonts, archives and data
 
