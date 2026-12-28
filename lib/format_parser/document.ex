@@ -27,6 +27,7 @@ defmodule FormatParser.Document do
   Some formats provide additional metadata in the `intrinsics` field:
 
   - PDF: page count, geometry, document information, XMP and structural descriptors (see FormatParser.Document.PDF)
+  - DOCX: document properties, package relationships and WordprocessingML structure (see FormatParser.Document.DOCX)
 
   """
 
@@ -113,14 +114,35 @@ defmodule FormatParser.Document do
   # ZIP-based format detection
   # Searches for characteristic filenames within the ZIP archive
   defp parse_zip_based_format(file) do
+    case Document.OPCZIP.open(file) do
+      {:ok, zip} ->
+        {package, zip} = Document.OPC.package(zip)
+
+        case Document.DOCX.detect(zip, package) do
+          nil ->
+            legacy_zip_detection(
+              file,
+              Enum.any?(Map.keys(zip.entries), &String.starts_with?(&1, "word/"))
+            )
+
+          main ->
+            Document.DOCX.parse(zip, package, main)
+        end
+
+      _ ->
+        legacy_zip_detection(file, contains_zip_entry?(file, "word/"))
+    end
+  end
+
+  defp legacy_zip_detection(file, word_entry?) do
     cond do
       # EPUB format - check mimetype content
       epub?(file) ->
         %Document{format: :epub}
 
       # Microsoft Office Open XML formats
-      contains_zip_entry?(file, "word/") ->
-        %Document{format: :docx}
+      word_entry? ->
+        %Document{format: :docx, intrinsics: %{complete: false, warnings: [:unverified_package]}}
 
       contains_zip_entry?(file, "xl/") ->
         %Document{format: :xlsx}
