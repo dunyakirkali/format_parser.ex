@@ -1,6 +1,6 @@
 defmodule FormatParser.Audio do
   alias __MODULE__
-  alias FormatParser.Audio.{FLAC, MP3, Ogg, WAV}
+  alias FormatParser.Audio.{AIFF, FLAC, MP3, Ogg, WAV}
 
   @moduledoc """
   An Audio struct and functions.
@@ -11,7 +11,7 @@ defmodule FormatParser.Audio do
 
   | Format    | Sample Rate | Channels | Intrinsics |
   |-----------|:-----------:|:--------:|------------|
-  | `:aiff`   |             | ✓        | num_frames, bits_per_sample |
+  | `:aiff`, `:aifc` | ✓           | ✓        | common, compression, duration, markers, comments, loops and chunks |
   | `:wav`    | ✓           | ✓        | WAVE format, duration, RIFF chunks, broadcast and cue metadata |
   | `:vorbis` | ✓           | ✓        | identification, tags, pictures, Ogg stream/page metadata |
   | `:opus`   | ✓           | ✓        | identification, channel mapping, tags, pictures, Ogg metadata |
@@ -38,7 +38,7 @@ defmodule FormatParser.Audio do
   """
   @type t :: %Audio{
           format: atom() | nil,
-          sample_rate_hz: integer() | nil,
+          sample_rate_hz: number() | nil,
           num_audio_channels: integer() | nil,
           nature: :audio,
           intrinsics: map()
@@ -94,8 +94,8 @@ defmodule FormatParser.Audio do
       <<"OggS", _::binary>> ->
         Ogg.parse(file)
 
-      <<"FORM", 0x00, x::binary>> ->
-        parse_aiff(x)
+      <<"FORM", _::32, kind::binary-size(4), _::binary>> when kind in ["AIFF", "AIFC"] ->
+        AIFF.parse(file)
 
       <<"fLaC", _::binary>> ->
         FLAC.parse(file)
@@ -117,14 +117,6 @@ defmodule FormatParser.Audio do
   defp parse_aac_or_midi(<<0xFF, 0xF1, _::binary>> = file), do: parse_aac(file)
   defp parse_aac_or_midi(<<"MThd", x::binary>>), do: parse_midi(x)
   defp parse_aac_or_midi(file), do: {:error, file}
-
-  defp parse_aiff(
-         <<_::size(56), "COMM", _::size(32), channels::size(16), frames::size(32),
-           bits_per_sample::size(16), _sample_rate_components::size(80), _::binary>>
-       ) do
-    intrinsics = %{num_frames: frames, bits_per_sample: bits_per_sample}
-    %Audio{format: :aiff, num_audio_channels: channels, intrinsics: intrinsics}
-  end
 
   defp parse_aac(<<_::binary>>) do
     %Audio{format: :aac}

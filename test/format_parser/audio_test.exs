@@ -23,7 +23,8 @@ defmodule FormatParser.AudioTest do
     assert FormatParser.parse(file).format == :aiff
     assert FormatParser.parse(file).nature == :audio
     assert FormatParser.parse(file).num_audio_channels == 2
-    assert FormatParser.parse(file).intrinsics == %{num_frames: 46_433, bits_per_sample: 16}
+    assert FormatParser.parse(file).sample_rate_hz == 44_100
+    assert %{num_frames: 46_433, bits_per_sample: 16} = FormatParser.parse(file).intrinsics
   end
 
   test "wav" do
