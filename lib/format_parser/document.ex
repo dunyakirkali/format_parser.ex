@@ -33,6 +33,7 @@ defmodule FormatParser.Document do
   - EPUB: OCF/OPF 2 and 3 publication metadata, manifest, spine, navigation (see FormatParser.Document.EPUB)
   - ODT: OpenDocument package, root properties, structure, styles and geometry (see FormatParser.Document.ODT)
   - ODS: OpenDocument spreadsheet properties, ordered sheets, dimensions, styles and structure (see FormatParser.Document.ODS)
+  - ODP: OpenDocument presentation properties, ordered slides, geometry, styles and structure (see FormatParser.Document.ODP)
 
   """
 
@@ -149,8 +150,11 @@ defmodule FormatParser.Document do
       {:ods, mime, zip} ->
         Document.ODS.parse(zip, mime)
 
-      {format, _, _} when format in [:odp, :odf] ->
-        %Document{format: format}
+      {:odp, mime, zip} ->
+        Document.ODP.parse(zip, mime)
+
+      {:odf, _, _} ->
+        %Document{format: :odf}
 
       {_, _, zip} ->
         {package, zip} = Document.OPC.package(zip)
@@ -221,7 +225,7 @@ defmodule FormatParser.Document do
         %Document{format: :ods, intrinsics: %{complete: false, warnings: [:unverified_package]}}
 
       odp?(file) ->
-        %Document{format: :odp}
+        %Document{format: :odp, intrinsics: %{complete: false, warnings: [:unverified_package]}}
 
       # Generic OpenDocument (has mimetype but we couldn't identify specific type)
       contains_zip_entry?(file, "mimetype") and contains_zip_entry?(file, "content.xml") ->

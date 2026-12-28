@@ -154,7 +154,8 @@ fully interpreted. Embedded metadata varies by file and format.
 | `:epub` | [Detailed EPUB metadata](docs/epub-metadata.md): OPF 2/3 properties, manifest, spine, navigation and protection descriptors |
 | `:odt` | [Detailed ODT metadata](docs/odt-metadata.md): ODF package, root properties, structure, styles, geometry and security descriptors |
 | `:ods` | [Detailed ODS metadata](docs/ods-metadata.md): workbook and sheets, properties, arithmetic repeat dimensions, styles and structural descriptors |
-| `:rtf`, `:doc`, `:odp`, `:odf` | Detection only |
+| `:odp` | [Detailed ODP metadata](docs/odp-metadata.md): presentation and slides, properties, geometry, styles, structure and resources |
+| `:rtf`, `:doc`, `:odf` | Detection only |
 
 ### Video
 

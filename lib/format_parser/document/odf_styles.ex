@@ -7,6 +7,10 @@ defmodule FormatParser.Document.ODFStyles do
   @office "urn:oasis:names:tc:opendocument:xmlns:office:1.0"
   @style "urn:oasis:names:tc:opendocument:xmlns:style:1.0"
   @table "urn:oasis:names:tc:opendocument:xmlns:table:1.0"
+  @draw "urn:oasis:names:tc:opendocument:xmlns:drawing:1.0"
+  @presentation "urn:oasis:names:tc:opendocument:xmlns:presentation:1.0"
+  @smil "urn:oasis:names:tc:opendocument:xmlns:smil-compatible:1.0"
+  @drawing_properties ~w(visibility transition-type transition-style transition-speed duration background-visible background-objects-visible display-header display-footer display-page-number display-date-time)
   @text "urn:oasis:names:tc:opendocument:xmlns:text:1.0"
   @fo "urn:oasis:names:tc:opendocument:xmlns:xsl-fo-compatible:1.0"
   @svg "urn:oasis:names:tc:opendocument:xmlns:svg-compatible:1.0"
@@ -23,6 +27,10 @@ defmodule FormatParser.Document.ODFStyles do
       style_count: 0,
       current_table_style: nil,
       table_visibility: %{},
+      current_drawing_style: nil,
+      drawing_page_properties: %{},
+      current_presentation_layout: nil,
+      presentation_layouts: [],
       families: %{},
       page_layouts: [],
       current_layout: nil,
@@ -61,7 +69,8 @@ defmodule FormatParser.Document.ODFStyles do
       | styles: if(acc.style_count < @max, do: [value | acc.styles], else: acc.styles),
         style_count: acc.style_count + 1,
         families: histogram(acc.families, key),
-        current_table_style: if(key == "table", do: value["name"])
+        current_table_style: if(key == "table", do: value["name"]),
+        current_drawing_style: if(key == "drawing-page", do: value["name"])
     }
   end
 
@@ -79,7 +88,60 @@ defmodule FormatParser.Document.ODFStyles do
     end
   end
 
-  def event({:end, [{"style", @style} | _]}, acc), do: %{acc | current_table_style: nil}
+  def event(
+        {:start, [{"drawing-page-properties", @style}, {"style", @style} | _], attrs},
+        %{current_drawing_style: name} = acc
+      )
+      when is_binary(name) and map_size(acc.drawing_page_properties) < @max do
+    values = %{
+      presentation: ODFPackage.attributes(attrs, @presentation) |> Map.take(@drawing_properties),
+      smil: ODFPackage.attributes(attrs, @smil) |> Map.take(~w(type subtype direction fadeColor)),
+      drawing: ODFPackage.attributes(attrs, @draw) |> Map.take(~w(fill fill-color opacity))
+    }
+
+    %{acc | drawing_page_properties: Map.put(acc.drawing_page_properties, name, values)}
+  end
+
+  def event({:end, [{"style", @style} | _]}, acc),
+    do: %{acc | current_table_style: nil, current_drawing_style: nil}
+
+  def event({:start, [{"presentation-page-layout", @style} | _], attrs}, acc) do
+    %{acc | current_presentation_layout: %{name: attrs[{"name", @style}], placeholders: []}}
+  end
+
+  def event(
+        {:start, [{"placeholder", @presentation}, {"presentation-page-layout", @style} | _],
+         attrs},
+        %{current_presentation_layout: layout} = acc
+      )
+      when is_map(layout) do
+    value = %{
+      object: attrs[{"object", @presentation}],
+      geometry: ODFPackage.attributes(attrs, @svg) |> Map.take(~w(x y width height))
+    }
+
+    %{
+      acc
+      | current_presentation_layout:
+          Map.update!(layout, :placeholders, &ODFPackage.take(&1, value, 128))
+    }
+  end
+
+  def event(
+        {:end, [{"presentation-page-layout", @style} | _]},
+        %{current_presentation_layout: layout} = acc
+      )
+      when is_map(layout),
+      do: %{
+        acc
+        | current_presentation_layout: nil,
+          presentation_layouts:
+            ODFPackage.take(
+              acc.presentation_layouts,
+              Map.update!(layout, :placeholders, &Enum.reverse/1),
+              512
+            )
+      }
 
   def event({:start, [{"page-layout", @style}, {parent, @office} | _], attrs}, acc)
       when parent in ["styles", "automatic-styles"] do
@@ -127,7 +189,9 @@ defmodule FormatParser.Document.ODFStyles do
       page_layout: attrs[{"page-layout-name", @style}],
       next_style: attrs[{"next-style-name", @style}],
       headers: 0,
-      footers: 0
+      footers: 0,
+      notes_page_layout: nil,
+      drawing_style: attrs[{"style-name", @draw}]
     }
 
     %{acc | current_master: value}
@@ -149,6 +213,16 @@ defmodule FormatParser.Document.ODFStyles do
     key = if String.starts_with?(name, "header"), do: :headers, else: :footers
     %{acc | current_master: Map.update!(master, key, &(&1 + 1))}
   end
+
+  def event(
+        {:start, [{"notes", @presentation}, {"master-page", @style} | _], attrs},
+        %{current_master: master} = acc
+      )
+      when is_map(master),
+      do: %{
+        acc
+        | current_master: %{master | notes_page_layout: attrs[{"page-layout-name", @style}]}
+      }
 
   def event({:end, [{"master-page", @style} | _]}, %{current_master: master} = acc)
       when is_map(master),
@@ -224,10 +298,17 @@ defmodule FormatParser.Document.ODFStyles do
   @spec finish(map()) :: map()
   def finish(value) do
     result =
-      Map.drop(value, [:current_layout, :current_master, :current_list, :current_table_style])
+      Map.drop(value, [
+        :current_layout,
+        :current_master,
+        :current_list,
+        :current_table_style,
+        :current_drawing_style,
+        :current_presentation_layout
+      ])
 
     Enum.reduce(
-      [:styles, :page_layouts, :master_pages, :list_styles, :font_faces],
+      [:styles, :page_layouts, :master_pages, :list_styles, :font_faces, :presentation_layouts],
       result,
       &Map.update!(&2, &1, fn values -> Enum.reverse(values) end)
     )
