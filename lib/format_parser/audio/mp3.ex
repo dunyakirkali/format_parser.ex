@@ -9,6 +9,12 @@ defmodule FormatParser.Audio.MP3 do
   @spec parse(binary()) :: Audio.t() | {:error, binary()}
   def parse(file) do
     {leading, start} = ID3.leading(file)
+    parse(file, leading, start)
+  end
+
+  @doc "Parses a stream with already decoded leading ID3 metadata."
+  @spec parse(binary(), list(), non_neg_integer()) :: Audio.t() | {:error, binary()}
+  def parse(file, leading, start) do
     {trailing, stop} = MP3Tags.trailing(file)
     {end_tag, stop} = ID3.trailing(file, stop)
     tags = leading ++ if(end_tag, do: [end_tag], else: [])

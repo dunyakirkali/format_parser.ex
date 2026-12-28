@@ -1,6 +1,6 @@
 defmodule FormatParser.Audio do
   alias __MODULE__
-  alias FormatParser.Audio.{AIFF, FLAC, MP3, Ogg, WAV}
+  alias FormatParser.Audio.{AAC, AIFF, FLAC, ID3, MP3, Ogg, WAV}
 
   @moduledoc """
   An Audio struct and functions.
@@ -18,7 +18,7 @@ defmodule FormatParser.Audio do
   | `:flac`   | ✓           | ✓        | streaminfo, duration, tags, seek/cue tables and pictures |
   | `:oggflac` | ✓           | ✓        | mapped FLAC metadata, Ogg stream/page metadata |
   | `:mp3`    | ✓           | ✓        | MPEG headers, durations, VBR, ID3 and APE tags |
-  | `:aac`    |             |          | |
+  | `:aac`    | ✓           | ✓        | ADTS frames, ADIF programs, duration and ID3/APE metadata |
   | `:m4a`    |             |          | |
   | `:midi`   |             |          | format, num_tracks, time_division |
 
@@ -101,7 +101,7 @@ defmodule FormatParser.Audio do
         FLAC.parse(file)
 
       <<"ID3", _::binary>> ->
-        MP3.parse(file)
+        parse_tagged_audio(file)
 
       <<0x7FF::11, _version::2, 1::2, _protection::1, _::binary>> ->
         MP3.parse(file)
@@ -114,13 +114,36 @@ defmodule FormatParser.Audio do
     end
   end
 
-  defp parse_aac_or_midi(<<0xFF, 0xF1, _::binary>> = file), do: parse_aac(file)
+  # Decode leading ID3 only once; choose the transport from the first audio header.
+  defp parse_tagged_audio(file) do
+    {leading, start} = ID3.leading(file)
+    audio = binary_part(file, start, byte_size(file) - start)
+
+    case audio do
+      <<0xFFF::12, _version::1, 0::2, _protection::1, _::binary>> ->
+        parse_tagged_aac(file, leading, start)
+
+      <<"ADIF", _::binary>> ->
+        parse_tagged_aac(file, leading, start)
+
+      _ ->
+        MP3.parse(file, leading, start)
+    end
+  end
+
+  defp parse_tagged_aac(file, leading, start) do
+    case AAC.parse(file, leading, start) do
+      {:error, _} -> MP3.parse(file, leading, start)
+      result -> result
+    end
+  end
+
+  defp parse_aac_or_midi(<<0xFFF::12, _version::1, 0::2, _protection::1, _::binary>> = file),
+    do: AAC.parse(file)
+
+  defp parse_aac_or_midi(<<"ADIF", _::binary>> = file), do: AAC.parse(file)
   defp parse_aac_or_midi(<<"MThd", x::binary>>), do: parse_midi(x)
   defp parse_aac_or_midi(file), do: {:error, file}
-
-  defp parse_aac(<<_::binary>>) do
-    %Audio{format: :aac}
-  end
 
   defp parse_m4a(<<_::binary>>) do
     %Audio{format: :m4a}
