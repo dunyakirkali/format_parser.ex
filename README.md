@@ -152,7 +152,8 @@ fully interpreted. Embedded metadata varies by file and format.
 | `:xlsx` | [Detailed XLSX metadata](docs/xlsx-metadata.md): workbook and sheets, properties, styles, structure and relationships |
 | `:pptx` | [Detailed PPTX metadata](docs/pptx-metadata.md): presentation and slides, properties, geometry, structure and relationships |
 | `:epub` | [Detailed EPUB metadata](docs/epub-metadata.md): OPF 2/3 properties, manifest, spine, navigation and protection descriptors |
-| `:rtf`, `:doc`, `:odt`, `:ods`, `:odp`, `:odf` | Detection only |
+| `:odt` | [Detailed ODT metadata](docs/odt-metadata.md): ODF package, root properties, structure, styles, geometry and security descriptors |
+| `:rtf`, `:doc`, `:ods`, `:odp`, `:odf` | Detection only |
 
 ### Video
 
