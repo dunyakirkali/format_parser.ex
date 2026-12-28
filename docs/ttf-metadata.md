@@ -3,7 +3,8 @@
 `FormatParser.parse(binary)` returns a font with format `:ttf` for
 a standalone TrueType SFNT (0x00010000). Legacy Apple true signatures
 are accepted when accompanied by a plausible SFNT directory. The
-existing OTF/WOFF/WOFF2/FON format classifiers remain separate; this
+[OpenType CFF parser](otf-metadata.md) reuses the SFNT metadata readers. The
+WOFF/WOFF2/FON format classifiers remain separate; this
 change does not introduce TrueType Collection (ttcf) parsing.
 
 ## Extracted metadata

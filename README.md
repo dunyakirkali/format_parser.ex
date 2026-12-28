@@ -172,12 +172,13 @@ fully interpreted. Embedded metadata varies by file and format.
 
 ### Fonts, archives and data
 
-TrueType fonts support detailed metadata extraction. Other formats in these categories currently focus on detection.
+TrueType and OpenType CFF fonts support detailed metadata extraction. Other formats in these categories currently focus on detection.
 
 | Category | Format atoms |
 | --- | --- |
 | Font | `:ttf` ([detailed metadata](docs/ttf-metadata.md): SFNT directory/checksums, names, global metrics, cmap ranges, layout, variations and color descriptors) |
-| Font | `:otf`, `:fon`, `:woff`, `:woff2` (detection only) |
+| Font | `:otf` ([detailed metadata](docs/otf-metadata.md): shared SFNT metadata and CFF1/CFF2 outline descriptors) |
+| Font | `:fon`, `:woff`, `:woff2` (detection only) |
 | Archive | `:zip`, `:rar`, `:"7z"`, `:gz`, `:bz2`, `:xz`, `:tar`, `:iso`, `:zstd` |
 | Data | `:pqt` (Parquet), `:sqlite3`, `:duckdb`, `:arrow`, `:feather` (v1) |
 
