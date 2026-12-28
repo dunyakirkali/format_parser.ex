@@ -4,7 +4,7 @@ defmodule FormatParser.Font do
   @moduledoc """
   A Font struct and functions.
 
-  The Font struct contains the fields format and nature.
+  The Font struct contains the fields format, nature, and format-specific intrinsics.
 
   ## Supported Formats
 
@@ -16,11 +16,14 @@ defmodule FormatParser.Font do
   | `:woff` | .woff | Web Open Font Format |
   | `:woff2` | .woff2 | Web Open Font Format 2 |
 
+  TrueType files provide detailed SFNT metadata in the intrinsics map.
+  See FormatParser.Font.TTF for the parser and the coverage guide for limits.
+
   ## Examples
 
       iex> {:ok, file} = File.read("priv/test.ttf")
-      iex> FormatParser.parse(file)
-      %FormatParser.Font{format: :ttf, nature: :font}
+      iex> FormatParser.parse(file).format
+      :ttf
 
   """
 
@@ -31,14 +34,16 @@ defmodule FormatParser.Font do
 
     * `:format` - The font format as an atom (e.g., `:ttf`, `:otf`, `:woff`), or `nil` if unknown
     * `:nature` - Always `:font` for font files
+    * `:intrinsics` - Format-specific metadata (see FormatParser.Font.TTF)
 
   """
   @type t :: %Font{
           format: atom() | nil,
-          nature: :font
+          nature: :font,
+          intrinsics: map()
         }
 
-  defstruct [:format, nature: :font]
+  defstruct [:format, nature: :font, intrinsics: %{}]
 
   @doc """
   Parses a font file or result.
@@ -50,8 +55,8 @@ defmodule FormatParser.Font do
   ## Examples
 
       iex> {:ok, file} = File.read("priv/test.ttf")
-      iex> FormatParser.Font.parse(file)
-      %FormatParser.Font{format: :ttf, nature: :font}
+      iex> FormatParser.Font.parse(file).format
+      :ttf
 
       iex> FormatParser.Font.parse(%FormatParser.Image{})
       %FormatParser.Image{}
@@ -72,21 +77,32 @@ defmodule FormatParser.Font do
 
   defp parse_font(file) do
     case file do
-      <<0x4D, 0x5A, x::binary>> -> parse_fon(x)
-      <<0x00, 0x01, 0x00, 0x00, 0x00, x::binary>> -> parse_ttf(x)
-      <<"OTTO", 0x00, x::binary>> -> parse_otf(x)
-      <<"wOFF", x::binary>> -> parse_woff(x)
-      <<"wOF2", x::binary>> -> parse_woff2(x)
-      _ -> {:error, file}
+      <<0x4D, 0x5A, x::binary>> ->
+        parse_fon(x)
+
+      <<0x00, 0x01, 0x00, 0x00, _::binary>> ->
+        Font.TTF.parse(file)
+
+      <<"true", count::16, _::binary>>
+      when count in 1..1024 and byte_size(file) >= 12 + count * 16 ->
+        Font.TTF.parse(file)
+
+      <<"OTTO", 0x00, x::binary>> ->
+        parse_otf(x)
+
+      <<"wOFF", x::binary>> ->
+        parse_woff(x)
+
+      <<"wOF2", x::binary>> ->
+        parse_woff2(x)
+
+      _ ->
+        {:error, file}
     end
   end
 
   defp parse_otf(<<_::binary>>) do
     %Font{format: :otf}
-  end
-
-  defp parse_ttf(<<_x::binary>>) do
-    %Font{format: :ttf}
   end
 
   defp parse_fon(<<_::binary>>) do
