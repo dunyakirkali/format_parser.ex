@@ -5,7 +5,8 @@ defmodule FormatParser.Audio.M4A do
   """
 
   alias FormatParser.Audio
-  alias FormatParser.Audio.{M4ABoxes, M4ACodec, M4AFragments, M4AHeaders, M4ASamples, M4ATags}
+  alias FormatParser.Audio.{M4ABoxes, M4ACodec, M4AFragments, M4AHeaders, M4ATags}
+  alias FormatParser.Metadata.BMFFTracks, as: Tracks
   alias M4ABoxes, as: Boxes
 
   @audio_brands ["M4A ", "M4B ", "M4P ", "M4R ", "F4A ", "F4B "]
@@ -16,12 +17,17 @@ defmodule FormatParser.Audio.M4A do
   @spec parse(binary()) :: Audio.t() | {:error, binary()}
   def parse(<<_::32, "ftyp", _::binary>> = file) do
     {boxes, warnings} = Boxes.parse(file)
-    brands = brands(List.first(boxes))
+    brands = Boxes.brands(List.first(boxes))
     movie = Enum.find(boxes, &(&1.type == "moov"))
     movie_header = M4AHeaders.timing(Boxes.child(movie, "mvhd"))
 
     track_boxes = Boxes.children(movie, "trak")
-    tracks = track_boxes |> Enum.take(128) |> Enum.map(&track(&1, movie_header))
+
+    tracks =
+      track_boxes
+      |> Enum.take(128)
+      |> Enum.map(fn box -> Tracks.track(box, movie_header, &describe/2) end)
+
     warnings = if length(track_boxes) > 128, do: warnings ++ [:track_count_limit], else: warnings
 
     if recognized?(brands, tracks, warnings),
@@ -30,17 +36,6 @@ defmodule FormatParser.Audio.M4A do
   end
 
   def parse(file), do: {:error, file}
-
-  defp brands(%{type: "ftyp", data: <<major::binary-size(4), minor::32, rest::binary>>})
-       when rem(byte_size(rest), 4) == 0 and byte_size(rest) <= 65_536 do
-    %{
-      major_brand: :binary.copy(major),
-      minor_version: minor,
-      compatible_brands: for(<<brand::binary-size(4) <- rest>>, do: :binary.copy(brand))
-    }
-  end
-
-  defp brands(_), do: nil
 
   defp recognized?(nil, _, _), do: false
 
@@ -67,9 +62,9 @@ defmodule FormatParser.Audio.M4A do
 
   defp result(brands, boxes, movie, tracks, warnings) do
     fragments = M4AFragments.parse(boxes)
-    tracks = Enum.map(tracks, &with_fragments(&1, fragments, warnings))
+    tracks = Enum.map(tracks, &Tracks.with_fragments(&1, fragments, warnings))
     audio_tracks = Enum.filter(tracks, &audio_track?/1)
-    primary = Enum.find(audio_tracks, &enabled?/1) || List.first(audio_tracks) || %{}
+    primary = Enum.find(audio_tracks, &Tracks.enabled?/1) || List.first(audio_tracks) || %{}
     first = List.first(primary[:sample_descriptions] || []) || %{}
     metadata = M4ATags.parse(boxes)
 
@@ -98,114 +93,6 @@ defmodule FormatParser.Audio.M4A do
     }
   end
 
-  defp with_fragments(track, fragments, warnings) do
-    case M4AFragments.summary(fragments, track.track_header[:track_id]) do
-      nil -> track
-      summary -> fragment_track(track, summary, warnings)
-    end
-  end
-
-  defp fragment_track(track, summary, warnings) do
-    table = track.sample_table
-    scale = track.media_header[:timescale]
-    complete = summary.complete and warnings == []
-    initial_ticks = table.timing[:duration]
-    initial_bytes = table.sample_sizes[:total_bytes]
-    ticks = total(initial_ticks, summary.sample_duration)
-    observed_seconds = M4AHeaders.seconds(max_known(summary.decode_duration, ticks), scale)
-    counted_seconds = M4AHeaders.seconds(ticks, scale)
-
-    media_duration =
-      positive_or(track.media_header[:duration_seconds], if(complete, do: observed_seconds))
-
-    seconds =
-      if track.edit_list[:duration_seconds],
-        do: track.edit_list.duration_seconds,
-        else: max_seconds(track.duration_seconds, media_duration)
-
-    Map.merge(track, %{
-      fragment_summary: summary,
-      duration_seconds: seconds,
-      media_duration_seconds: media_duration,
-      sample_count: if(complete, do: total(track.sample_count, summary.sample_count)),
-      average_bitrate_bps:
-        if(complete, do: average(total(initial_bytes, summary.media_bytes), counted_seconds))
-    })
-  end
-
-  defp max_seconds(a, b) when is_number(a) and is_number(b), do: max(a, b)
-  defp max_seconds(a, b), do: positive_or(a, b)
-
-  defp positive_or(n, _) when is_number(n) and n > 0, do: n
-  defp positive_or(_, fallback), do: fallback
-  defp total(a, b) when is_integer(a) and is_integer(b), do: a + b
-  defp total(_, _), do: nil
-  defp max_known(a, b) when is_integer(a) and is_integer(b), do: max(a, b)
-  defp max_known(a, _) when is_integer(a), do: a
-  defp max_known(_, b), do: b
-
-  defp enabled?(%{track_header: %{enabled: enabled}}), do: enabled
-  defp enabled?(_), do: false
-
-  defp track(box, movie) do
-    track = M4AHeaders.track(Boxes.child(box, "tkhd"))
-    media = Boxes.child(box, "mdia")
-    header = M4AHeaders.timing(Boxes.child(media, "mdhd"))
-    handler = M4AHeaders.handler(Boxes.child(media, "hdlr"))
-    info = Boxes.child(media, "minf")
-    stbl = Boxes.child(info, "stbl")
-    table = M4ASamples.parse(stbl)
-
-    edits =
-      box |> Boxes.child("edts") |> Boxes.child("elst") |> M4AHeaders.edits(movie[:timescale])
-
-    duration =
-      edits[:duration_seconds] || M4AHeaders.seconds(track[:duration], movie[:timescale]) ||
-        header[:duration_seconds]
-
-    media_duration =
-      positive_or(
-        header[:duration_seconds],
-        M4AHeaders.seconds(table.timing[:duration], header[:timescale])
-      )
-
-    descriptions =
-      if handler && handler.type == "soun",
-        do: M4ACodec.descriptions(Boxes.child(stbl, "stsd")),
-        else: []
-
-    sample_count =
-      if table.sample_sizes[:complete],
-        do: table.sample_sizes[:declared_count],
-        else: table.timing[:sample_count]
-
-    %{
-      track_header: track,
-      handler: handler,
-      media_header: header,
-      sound_header: M4AHeaders.sound(Boxes.child(info, "smhd")),
-      references: M4AHeaders.references(Boxes.child(box, "tref")),
-      edit_list: edits,
-      sample_table: table,
-      sample_descriptions: descriptions,
-      sample_count: sample_count,
-      duration_seconds: duration,
-      media_duration_seconds: media_duration,
-      average_bitrate_bps: average(table.sample_sizes[:total_bytes], media_duration),
-      data_references: info |> Boxes.child("dinf") |> Boxes.child("dref") |> data_references()
-    }
-  end
-
-  defp average(bytes, seconds) when is_integer(bytes) and is_number(seconds) and seconds > 0,
-    do: bytes * 8 / seconds
-
-  defp average(_, _), do: nil
-
-  defp data_references(nil), do: []
-
-  defp data_references(box) do
-    Enum.map(box.children, fn entry ->
-      %{type: entry.type, value: Boxes.raw(entry.data)}
-    end)
-  end
+  defp describe(%{type: "soun"}, stsd), do: M4ACodec.descriptions(stsd)
+  defp describe(_, _), do: []
 end

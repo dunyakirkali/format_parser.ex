@@ -1,12 +1,28 @@
 defmodule FormatParser.Audio.M4ABoxes do
   @moduledoc """
-  Bounded ISO Base Media File Format box reader for audio movies and metadata.
+  Bounded ISO Base Media File Format box reader for audio/video movies and metadata.
   """
 
   @max_boxes 10_000
   @max_depth 12
   @containers ~w(moov trak mdia minf stbl edts dinf udta ilst tref mvex moof traf mfra wave sinf schi)
   @audio_entries ~w(mp4a alac enca ac-3 ec-3 Opus fLaC dfLa samr sawb sowt twos lpcm in24 in32 fl32 fl64 ulaw alaw .mp3 mp3a)
+
+  @visual_entries ~w(avc1 avc2 avc3 avc4 hvc1 hev1 dvh1 dvhe dvav dva1 av01 vp08 vp09 mp4v mp2v jpeg mjpa mjpb apch apcn apcs apco ap4h ap4x encv vvc1 vvi1 s263 2vuy v210 v216 r210 yuv2 cvid h263)
+  @visual_entries @visual_entries ++ ["raw ", "png ", "tiff", "rle "]
+
+  @doc "Reads valid file-type brand metadata from an ftyp box."
+  @spec brands(map() | nil) :: map() | nil
+  def brands(%{type: "ftyp", data: <<major::binary-size(4), minor::32, rest::binary>>})
+      when rem(byte_size(rest), 4) == 0 and byte_size(rest) <= 65_536 do
+    %{
+      major_brand: :binary.copy(major),
+      minor_version: minor,
+      compatible_brands: for(<<brand::binary-size(4) <- rest>>, do: :binary.copy(brand))
+    }
+  end
+
+  def brands(_), do: nil
 
   @doc "Reads a bounded box tree with original offsets and warnings."
   @spec parse(binary()) :: {[map()], [term()]}
@@ -59,6 +75,9 @@ defmodule FormatParser.Audio.M4ABoxes do
   end
 
   defp scan(<<>>, _, _, _, state, acc), do: {Enum.reverse(acc), state}
+
+  defp scan(<<0::32>>, _, parent, _, state, acc) when parent in @visual_entries,
+    do: {Enum.reverse(acc), state}
 
   defp scan(_, offset, _, depth, state, acc) when depth > @max_depth,
     do: {Enum.reverse(acc), warn(state, {:box_depth_limit, offset})}
@@ -143,6 +162,15 @@ defmodule FormatParser.Audio.M4ABoxes do
   defp child_offset(%{type: type, data: <<_::64, version::16, _::binary>>}, "stsd")
        when type in @audio_entries do
     %{0 => 28, 1 => 44, 2 => 64}[version]
+  end
+
+  defp child_offset(
+         %{type: type, data: <<_::binary-size(76), table::signed-16, _::binary>>},
+         "stsd"
+       )
+       when type in @visual_entries do
+    # An inline QuickTime color table is not a sequence of child atoms.
+    if table != 0, do: 78
   end
 
   defp child_offset(_, _), do: nil
