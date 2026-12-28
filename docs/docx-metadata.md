@@ -59,7 +59,7 @@ no absolute paths, backslashes, traversal or drives. Selected local headers,
 method, flags, lengths, name and CRC are checked against directory data;
 stored/deflated entries and data descriptors are supported. Encrypted entries,
 ZIP64, multidisk archives and unsupported compression are not decoded. Selected
-parts are capped at 8 MiB compressed and inflated and a 32 MiB total budget.
+parts are capped at 8 MiB compressed and inflated and a 32 MiB total budget and 2,048 selected read attempts.
 No sibling/nested archive is recursively opened.
 
 The namespace-aware XML scanner limits each part to 250,000 events and 64

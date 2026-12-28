@@ -8,6 +8,7 @@ defmodule FormatParser.Document.OPCZIP do
   @directory_limit 8 * 1024 * 1024
   @part_limit 8 * 1024 * 1024
   @total_limit 32 * 1024 * 1024
+  @read_limit 2048
 
   @doc "Reads the final single-disk ZIP32 directory, without inflating entries."
   @spec open(binary()) :: {:ok, map()} | {:error, atom()}
@@ -20,6 +21,7 @@ defmodule FormatParser.Document.OPCZIP do
          entries: entries,
          directory_offset: offset,
          budget: @total_limit,
+         reads_remaining: @read_limit,
          warnings: []
        }}
     end
@@ -117,7 +119,11 @@ defmodule FormatParser.Document.OPCZIP do
     end
   end
 
+  defp read_entry(%{reads_remaining: 0} = state, entry),
+    do: {nil, warn(state, {entry.name, :zip_read_limit})}
+
   defp read_entry(state, entry) do
+    state = %{state | reads_remaining: state.reads_remaining - 1}
     cost = max(64, max(entry.size, entry.compressed_size))
 
     if cost <= @part_limit and cost <= state.budget do
