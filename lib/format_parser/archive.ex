@@ -13,7 +13,7 @@ defmodule FormatParser.Archive do
   - `:"7z"` - 7-Zip archive (bounded metadata inventory)
   - `:gz` - GZIP compressed file (bounded member metadata)
   - `:bz2` - BZIP2 compressed file (bounded stream metadata)
-  - `:xz` - XZ compressed file
+  - `:xz` - XZ compressed file (bounded stream metadata)
   - `:tar` - TAR archive (ustar format)
   - `:iso` - ISO 9660 disc image
   - `:zstd` - Zstandard compressed file
@@ -126,7 +126,7 @@ defmodule FormatParser.Archive do
 
       # XZ archive
       <<0xFD, "7zXZ", 0x00, _rest::binary>> ->
-        parse_xz(file)
+        Archive.XZ.parse(file)
 
       # ZSTD archive
       <<0x28, 0xB5, 0x2F, 0xFD, _rest::binary>> ->
@@ -162,10 +162,6 @@ defmodule FormatParser.Archive do
   defp rar_or_unknown(<<"Rar!", 0x1A, 0x07, 0, _::binary>> = file), do: Archive.RAR.parse(file)
   defp rar_or_unknown(<<"Rar!", 0x1A, 0x07, 1, 0, _::binary>> = file), do: Archive.RAR.parse(file)
   defp rar_or_unknown(file), do: {:error, file}
-
-  defp parse_xz(<<_::binary>>) do
-    %Archive{format: :xz}
-  end
 
   defp parse_tar(<<_::binary>>) do
     %Archive{format: :tar}
