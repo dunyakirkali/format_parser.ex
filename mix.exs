@@ -46,6 +46,7 @@ defmodule FormatParser.Mixfile do
           "docs/zip-metadata.md",
           "docs/rar-metadata.md",
           "docs/7z-metadata.md",
+          "docs/gzip-metadata.md",
           "docs/exr-metadata.md",
           "docs/heif-avif-metadata.md",
           "docs/ico-cur-metadata.md",

@@ -11,7 +11,7 @@ defmodule FormatParser.Archive do
   - `:zip` - ZIP archive (bounded metadata inventory)
   - `:rar` - RAR4/RAR5 archive (bounded metadata inventory)
   - `:"7z"` - 7-Zip archive (bounded metadata inventory)
-  - `:gz` - GZIP compressed file
+  - `:gz` - GZIP compressed file (bounded member metadata)
   - `:bz2` - BZIP2 compressed file
   - `:xz` - XZ compressed file
   - `:tar` - TAR archive (ustar format)
@@ -118,7 +118,7 @@ defmodule FormatParser.Archive do
     case file do
       # GZIP archive
       <<0x1F, 0x8B, _rest::binary>> ->
-        parse_gzip(file)
+        Archive.Gzip.parse(file)
 
       # BZIP2 archive
       <<"BZ", 0x68, _rest::binary>> ->
@@ -162,10 +162,6 @@ defmodule FormatParser.Archive do
   defp rar_or_unknown(<<"Rar!", 0x1A, 0x07, 0, _::binary>> = file), do: Archive.RAR.parse(file)
   defp rar_or_unknown(<<"Rar!", 0x1A, 0x07, 1, 0, _::binary>> = file), do: Archive.RAR.parse(file)
   defp rar_or_unknown(file), do: {:error, file}
-
-  defp parse_gzip(<<_::binary>>) do
-    %Archive{format: :gz}
-  end
 
   defp parse_bzip2(<<_::binary>>) do
     %Archive{format: :bz2}
