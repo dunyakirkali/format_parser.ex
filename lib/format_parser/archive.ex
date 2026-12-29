@@ -15,7 +15,7 @@ defmodule FormatParser.Archive do
   - `:bz2` - BZIP2 compressed file (bounded stream metadata)
   - `:xz` - XZ compressed file (bounded stream metadata)
   - `:tar` - TAR archive (bounded member metadata)
-  - `:iso` - ISO 9660 disc image
+  - `:iso` - ISO 9660 disc image (bounded volume and hierarchy metadata)
   - `:zstd` - Zstandard compressed file
   """
 
@@ -85,7 +85,7 @@ defmodule FormatParser.Archive do
   defp parse_archive(file) do
     case file do
       <<_::size(@iso_signature_offset * 8), "CD001", _rest::binary>> ->
-        parse_iso(file)
+        Archive.ISO.parse(file)
 
       # ZIP archive - PK\x03\x04 magic bytes
       # Note: This must come after Document parser in the chain since DOCX, XLSX, etc. are also ZIP-based
@@ -144,10 +144,6 @@ defmodule FormatParser.Archive do
       Archive.ZIP.split_recognizable?(file) -> Archive.ZIP.parse(file)
       true -> {:error, file}
     end
-  end
-
-  defp parse_iso(<<_::binary>>) do
-    %Archive{format: :iso}
   end
 
   defp zip_directory_or_unknown(file) do
