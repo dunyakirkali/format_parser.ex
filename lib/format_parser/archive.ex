@@ -16,7 +16,7 @@ defmodule FormatParser.Archive do
   - `:xz` - XZ compressed file (bounded stream metadata)
   - `:tar` - TAR archive (bounded member metadata)
   - `:iso` - ISO 9660 disc image (bounded volume and hierarchy metadata)
-  - `:zstd` - Zstandard compressed file
+  - `:zstd` - Zstandard compressed file (bounded frame metadata)
   """
 
   @typedoc """
@@ -130,7 +130,10 @@ defmodule FormatParser.Archive do
 
       # ZSTD archive
       <<0x28, 0xB5, 0x2F, 0xFD, _rest::binary>> ->
-        parse_zstd(file)
+        Archive.Zstd.parse(file)
+
+      <<magic::little-32, _rest::binary>> when magic in 0x184D2A50..0x184D2A5F ->
+        Archive.Zstd.parse(file)
 
       # TAR archive (bounded member metadata) - magic at offset 257
       _ ->
@@ -153,8 +156,4 @@ defmodule FormatParser.Archive do
   defp rar_or_unknown(<<"Rar!", 0x1A, 0x07, 0, _::binary>> = file), do: Archive.RAR.parse(file)
   defp rar_or_unknown(<<"Rar!", 0x1A, 0x07, 1, 0, _::binary>> = file), do: Archive.RAR.parse(file)
   defp rar_or_unknown(file), do: {:error, file}
-
-  defp parse_zstd(<<_::binary>>) do
-    %Archive{format: :zstd}
-  end
 end

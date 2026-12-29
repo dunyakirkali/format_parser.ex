@@ -189,7 +189,7 @@ TrueType, OpenType CFF, WOFF1 and Windows FON fonts support detailed metadata ex
 | Archive | `:xz` ([detailed metadata](docs/xz-metadata.md): concatenated streams, backwards Index, block filters and bounded LZMA2 integrity verification) |
 | Archive | `:tar` ([detailed metadata](docs/tar-metadata.md): ustar/V7/GNU/PAX, signed checksums, long names and sparse extents) |
 | Archive | `:iso` ([detailed metadata](docs/iso-metadata.md): volume descriptors, primary/Joliet path tables, Rock Ridge, multi-extent and El Torito catalogs) |
-| Archive | `:zstd` (detection only) |
+| Archive | `:zstd` ([bounded frame and seek table metadata](docs/zstd-metadata.md)) |
 | Data | `:pqt` (Parquet), `:sqlite3`, `:duckdb`, `:arrow`, `:feather` (v1) |
 
 Detection is based on recognized signatures and selected container markers, not
