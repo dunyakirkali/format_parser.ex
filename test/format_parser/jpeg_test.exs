@@ -48,6 +48,7 @@ defmodule FormatParser.JPEGTest do
     assert result.intrinsics.comments == ["between scans"]
     assert length(result.intrinsics.scans) == 2
     assert result.intrinsics.restart_markers == %{0 => 1}
+    assert result.intrinsics.entropy_bytes == 10
     assert result.intrinsics.warnings == []
     assert Enum.map(result.intrinsics.segments, & &1.name) == [:soi, :sof, :sos, :com, :sos, :eoi]
   end
