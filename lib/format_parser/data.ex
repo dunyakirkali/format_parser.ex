@@ -13,7 +13,7 @@ defmodule FormatParser.Data do
   | `:pqt`   | .parquet  | Apache Parquet columnar format (bounded footer metadata) |
   | `:sqlite3` | .db, .sqlite | SQLite 3 database (bounded schema metadata) |
   | `:duckdb` | .duckdb  | DuckDB database (bounded checkpoint metadata) |
-  | `:arrow` | .arrow    | Apache Arrow IPC file format   |
+  | `:arrow` | .arrow    | Apache Arrow IPC file/stream metadata |
   | `:feather` | .feather | Feather V1 format            |
 
   ## Examples
@@ -97,21 +97,15 @@ defmodule FormatParser.Data do
       <<_::binary-size(8), "DUCK", _::binary>> ->
         Data.DuckDB.parse(file)
 
-      <<"ARROW1", x::binary>> ->
-        parse_arrow(x)
+      <<"ARROW1", _::binary>> ->
+        Data.ArrowIPC.parse(file)
 
       <<"FEA1", x::binary>> ->
         parse_feather_v1(x)
 
       _ ->
-        {:error, file}
+        Data.ArrowIPC.stream_or_unknown(file)
     end
-  end
-
-  # Apache Arrow IPC File Format (also used by Feather V2)
-  # Magic: "ARROW1" at start and end of file
-  defp parse_arrow(<<_x::binary>>) do
-    %Data{format: :arrow}
   end
 
   # Legacy Feather V1 format
