@@ -172,7 +172,7 @@ fully interpreted. Embedded metadata varies by file and format.
 
 ### Fonts, archives and data
 
-TrueType, OpenType CFF, WOFF1 and Windows FON fonts support detailed metadata extraction. WOFF2 provides container and table-directory metadata. ZIP, RAR, 7z, Gzip and Bzip2 archives provide detailed header and member/entry inventory; the remaining formats in these categories currently focus on detection.
+TrueType, OpenType CFF, WOFF1 and Windows FON fonts support detailed metadata extraction. WOFF2 provides container and table-directory metadata. ZIP, RAR, 7z, Gzip, Bzip2 and XZ archives provide detailed header and member/entry inventory; the remaining formats in these categories currently focus on detection.
 
 | Category | Format atoms |
 | --- | --- |
@@ -186,7 +186,8 @@ TrueType, OpenType CFF, WOFF1 and Windows FON fonts support detailed metadata ex
 | Archive | `:"7z"` ([detailed metadata](docs/7z-metadata.md): plain, LZMA/LZMA2 metadata headers, file and coder graph metadata, solid and encryption flags) |
 | Archive | `:gz` ([detailed metadata](docs/gzip-metadata.md): concatenated members, Deflate structure, BGZF, timestamps and trailer verification) |
 | Archive | `:bz2` ([detailed metadata](docs/bzip2-metadata.md): exact bit-level blocks and concatenated streams, BWT/Huffman structure, bounded CRC verification) |
-| Archive | `:xz`, `:tar`, `:iso`, `:zstd` (detection only) |
+| Archive | `:xz` ([detailed metadata](docs/xz-metadata.md): concatenated streams, backwards Index, block filters and bounded LZMA2 integrity verification) |
+| Archive | `:tar`, `:iso`, `:zstd` (detection only) |
 | Data | `:pqt` (Parquet), `:sqlite3`, `:duckdb`, `:arrow`, `:feather` (v1) |
 
 Detection is based on recognized signatures and selected container markers, not

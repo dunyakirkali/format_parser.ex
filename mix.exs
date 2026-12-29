@@ -48,6 +48,7 @@ defmodule FormatParser.Mixfile do
           "docs/7z-metadata.md",
           "docs/gzip-metadata.md",
           "docs/bzip2-metadata.md",
+          "docs/xz-metadata.md",
           "docs/exr-metadata.md",
           "docs/heif-avif-metadata.md",
           "docs/ico-cur-metadata.md",
@@ -73,7 +74,7 @@ defmodule FormatParser.Mixfile do
   # Run "mix help compile.app" to learn about applications.
   def application do
     [
-      extra_applications: [:logger]
+      extra_applications: [:logger, :crypto]
     ]
   end
 
