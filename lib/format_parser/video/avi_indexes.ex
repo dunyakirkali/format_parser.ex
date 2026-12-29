@@ -4,6 +4,7 @@ defmodule FormatParser.Video.AVIIndexes do
   declarations; they are never followed into sample data.
   """
   import Bitwise
+  alias FormatParser.Metadata.Opaque
 
   @doc "Reads bounded index entries and reports declared, available and retained counts."
   @spec parse([map()]) :: [map()]
@@ -148,14 +149,19 @@ defmodule FormatParser.Video.AVIIndexes do
       kind: :film_transfer_log,
       log_type: kind,
       header_size: size,
-      raw: prefix(log),
+      raw: Opaque.prefix(log),
       entries: [],
       entries_complete: complete and byte_size(log) <= 4096
     }
   end
 
   defp data_index(_, _, data, _, _, _),
-    do: %{kind: :opaque_index_data, raw: prefix(data), entries: [], entries_complete: false}
+    do: %{
+      kind: :opaque_index_data,
+      raw: Opaque.prefix(data),
+      entries: [],
+      entries_complete: false
+    }
 
   defp discontinuity(<<tick::little-64, timecode::binary-size(8), rest::binary>>) do
     %{tick: tick, timecode: timecode(timecode)}
@@ -177,20 +183,14 @@ defmodule FormatParser.Video.AVIIndexes do
       color_sequence: flags >>> 4 &&& 0xF,
       film_frame: flags >>> 8 &&& 0x1F,
       film_sequence_type: flags >>> 13 &&& 7,
-      reel_id_raw: prefix(reel)
+      reel_id_raw: Opaque.prefix(reel)
     }
   end
 
   defp timecode_extra(<<user::little-32, rest::binary>>),
-    do: %{user_data: user, raw: prefix(rest)}
+    do: %{user_data: user, raw: Opaque.prefix(rest)}
 
-  defp timecode_extra(rest), do: %{raw: prefix(rest)}
-
-  defp prefix(data),
-    do: %{
-      size: byte_size(data),
-      prefix: :binary.copy(binary_part(data, 0, min(4096, byte_size(data))))
-    }
+  defp timecode_extra(rest), do: %{raw: Opaque.prefix(rest)}
 
   defp standard(<<offset::little-32, size::little-32, rest::binary>>) do
     %{

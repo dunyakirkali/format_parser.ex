@@ -6,6 +6,7 @@ defmodule FormatParser.Video.AVI do
   import Bitwise
   alias FormatParser.Audio.WAVFormat
   alias FormatParser.Image.BMPHeader
+  alias FormatParser.Metadata.Opaque
   alias FormatParser.Video
   alias FormatParser.Video.{AVIChunks, AVIIndexes}
 
@@ -200,7 +201,7 @@ defmodule FormatParser.Video.AVI do
         if(is_integer(compression) and compression > 255, do: <<compression::little-32>>),
       height: absolute(header[:signed_height]),
       top_down: is_integer(header[:signed_height]) and header.signed_height < 0,
-      extension: prefix(binary_part(data, size, byte_size(data) - size))
+      extension: Opaque.prefix(binary_part(data, size, byte_size(data) - size))
     })
     |> format_palette(binary_part(data, size, byte_size(data) - size))
   end
@@ -329,15 +330,9 @@ defmodule FormatParser.Video.AVI do
   defp text(_), do: nil
 
   defp raw(%{payload: data, size: size, complete: complete}),
-    do: Map.merge(prefix(data), %{declared_size: size, complete: complete})
+    do: Map.merge(Opaque.prefix(data), %{declared_size: size, complete: complete})
 
   defp raw(_), do: nil
-
-  defp prefix(data),
-    do: %{
-      size: byte_size(data),
-      prefix: :binary.copy(binary_part(data, 0, min(byte_size(data), 4096)))
-    }
 
   defp flag?(flags, value), do: (flags &&& value) != 0
   defp ratio(n, d, scale) when d > 0 and scale > 0, do: n / d

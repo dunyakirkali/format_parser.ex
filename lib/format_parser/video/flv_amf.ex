@@ -3,6 +3,8 @@ defmodule FormatParser.Video.FLVAMF do
   Bounded AMF0 value reader for FLV script and Enhanced RTMP packet metadata.
   Objects are inert ordered properties; references are never resolved.
   """
+  alias FormatParser.Metadata.Opaque
+
   @max_values 8192
   @max_depth 16
   @max_text 8192
@@ -98,11 +100,7 @@ defmodule FormatParser.Video.FLVAMF do
           :binary.copy(value)
 
         true ->
-          %{
-            kind: :invalid_utf8,
-            size: size,
-            prefix: :binary.copy(binary_part(value, 0, min(4096, size)))
-          }
+          Map.put(Opaque.prefix(value), :kind, :invalid_utf8)
       end
 
     {text, rest, budget, true}

@@ -4,6 +4,7 @@ defmodule FormatParser.Video.Matroska do
   No media samples, attachments, subtitle text or encryption are decoded.
   """
   alias FormatParser.Audio.FLACMetadata
+  alias FormatParser.Metadata.Opaque
   alias FormatParser.Video
   alias FormatParser.Video.EBML
 
@@ -472,12 +473,7 @@ defmodule FormatParser.Video.Matroska do
   defp decode(:float, %{data: <<value::float-64>>}), do: value
   defp decode(:float, %{data: <<>>}), do: 0.0
 
-  defp decode(:binary, %{data: data}) do
-    %{
-      size: byte_size(data),
-      prefix: :binary.copy(binary_part(data, 0, min(4096, byte_size(data))))
-    }
-  end
+  defp decode(:binary, %{data: data}), do: Opaque.prefix(data)
 
   defp decode(:date, %{data: <<ns::signed-64>>}) do
     %{nanoseconds_since_2001: ns, utc: date(ns)}

@@ -5,6 +5,7 @@ defmodule FormatParser.Video.FLV do
   payloads remain compressed and script data is never executed.
   """
   import Bitwise
+  alias FormatParser.Metadata.Opaque
   alias FormatParser.Video
   alias FormatParser.Video.{FLVAMF, FLVCodec}
 
@@ -65,7 +66,9 @@ defmodule FormatParser.Video.FLV do
        when offset >= 9 and offset + 4 <= byte_size(file) do
     extension = binary_part(file, 9, offset - 9)
     <<_::binary-size(^offset), first::32, rest::binary>> = file
-    header = Map.merge(header, %{extension: raw(extension, 256), previous_tag_size_0: first})
+
+    header =
+      Map.merge(header, %{extension: Opaque.prefix(extension, 256), previous_tag_size_0: first})
 
     state =
       if first != 0, do: warn(state, {:invalid_previous_tag_size, offset}, true), else: state
@@ -315,7 +318,7 @@ defmodule FormatParser.Video.FLV do
         codec: obs.codec,
         codec_id: obs.codec_id,
         kind: obs.packet,
-        raw: raw(data, 4096),
+        raw: Opaque.prefix(data),
         value: value,
         complete: complete
       }
@@ -595,12 +598,6 @@ defmodule FormatParser.Video.FLV do
   defp kind(9), do: :video
   defp kind(18), do: :script
   defp kind(_), do: :unknown
-
-  defp raw(data, limit),
-    do: %{
-      size: byte_size(data),
-      prefix: :binary.copy(binary_part(data, 0, min(limit, byte_size(data))))
-    }
 
   defp increment(map, key, amount), do: Map.update(map, key, amount, &(&1 + amount))
   defp min_value(nil, value), do: value

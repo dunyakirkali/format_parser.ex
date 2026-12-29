@@ -1,6 +1,8 @@
 defmodule FormatParser.Video.ASFBinary do
   @moduledoc "Bounded ASF metadata field decoding helpers."
 
+  alias FormatParser.Metadata.Opaque
+
   @doc "Decodes a complete bounded UTF-16LE string, removing trailing NULs."
   @spec text(binary()) :: String.t() | nil
   def text(bytes) when byte_size(bytes) <= 8192 and rem(byte_size(bytes), 2) == 0 do
@@ -14,11 +16,7 @@ defmodule FormatParser.Video.ASFBinary do
 
   @doc "Retains the size and copied prefix of an opaque metadata field."
   @spec raw(binary()) :: map()
-  def raw(data),
-    do: %{
-      size: byte_size(data),
-      prefix: :binary.copy(binary_part(data, 0, min(4096, byte_size(data))))
-    }
+  def raw(data), do: Opaque.prefix(data)
 
   @doc "Slices a complete field, never reading past the enclosing structure."
   @spec take(binary(), non_neg_integer()) :: {:ok, binary(), binary()} | :error
