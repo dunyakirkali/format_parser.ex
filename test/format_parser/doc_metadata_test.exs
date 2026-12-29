@@ -52,7 +52,7 @@ defmodule FormatParser.DOCMetadataTest do
              m.tables.sections
 
     assert m.security.embedded_objects_indicated and not m.security.macros_present
-    refute inspect(m) =~ "package_stream"
+    refute inspect(m, limit: :infinity, printable_limit: :infinity) =~ "package_stream"
   end
 
   test "textutil-generated real DOC metadata confirmed by textutil and olefile" do
@@ -64,7 +64,9 @@ defmodule FormatParser.DOCMetadataTest do
     assert m.properties.summary.subject.value == "Parser metadata"
     assert m.properties.summary.keywords.value == "testing, documents"
     assert m.tables.section_count == 1
-    refute inspect(m) =~ "Two lines, no private text"
+
+    refute inspect(m, limit: :infinity, printable_limit: :infinity) =~
+             "Two lines, no private text"
   end
 
   test "independent CFB v4 regular and mini streams, typed metadata, explicit geometry and security" do
@@ -106,8 +108,8 @@ defmodule FormatParser.DOCMetadataTest do
              }
            ] = m.tables.sections
 
-    refute inspect(m) =~ "SECRET"
-    refute inspect(m) =~ "PAYLOAD!"
+    refute inspect(m, limit: :infinity, printable_limit: :infinity) =~ "SECRET"
+    refute inspect(m, limit: :infinity, printable_limit: :infinity) =~ "PAYLOAD!"
   end
 
   test "encrypted XOR and non-XOR FIBs never interpret protected table data or verifier" do
@@ -119,7 +121,7 @@ defmodule FormatParser.DOCMetadataTest do
       assert m.tables == %{}
       assert :encrypted_word_document in m.warnings
       assert m.properties.summary.title.value == "Café synthetic"
-      refute inspect(m) =~ "KEY!"
+      refute inspect(m, limit: :infinity, printable_limit: :infinity) =~ "KEY!"
     end
   end
 
@@ -241,7 +243,12 @@ defmodule FormatParser.DOCMetadataTest do
   test "CFB random access reads across sector boundaries and refuses oversized and out-of-range data" do
     {:ok, cfb} = CFB.open(old())
     {:ok, view} = CFB.stream(cfb, "WordDocument")
-    assert byte_size(CFB.read(view, 500, 1400)) == 1400
+    slice = CFB.read(view, 500, 1400)
+    assert byte_size(slice) == 1400
+    # Independently extracted WordDocument via Python olefile 0.47.
+    assert Base.encode16(:crypto.hash(:sha256, slice), case: :lower) ==
+             "6b42e5a7084829f84884c278aab5d5e70ce1b3f24eedd481c1642ccb38673893"
+
     assert CFB.read(view, view.item.size - 2, 3) == nil
     assert CFB.read(view, 0, 9 * 1024 * 1024) == nil
     assert CFB.read(view, -1, 1) == nil

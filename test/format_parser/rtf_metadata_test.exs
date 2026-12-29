@@ -21,7 +21,9 @@ defmodule FormatParser.RTFMetadataTest do
     assert m.table_counts["listoverride"] == 1
     assert m.structure["row"] == 2 and m.structure["cell"] == 6 and m.structure["footnote"] == 1
     assert [%{name: "Times New Roman"}, %{name: "Arial"} | _] = m.fonts
-    refute inspect(m) =~ "This is the actual content of the footnote"
+
+    refute inspect(m, limit: :infinity, printable_limit: :infinity) =~
+             "This is the actual content of the footnote"
   end
 
   test "independent textutil RTF fixture matches title author subject and keywords" do
@@ -40,7 +42,7 @@ defmodule FormatParser.RTFMetadataTest do
 
     assert m.structure["par"] == 2
     assert [%{name: "Helvetica-Light"}] = m.fonts
-    refute inspect(m) =~ "Second line"
+    refute inspect(m, limit: :infinity, printable_limit: :infinity) =~ "Second line"
   end
 
   test "RTF escapes, Unicode surrogate pair, fallback scope and codepage runs" do
@@ -62,7 +64,7 @@ defmodule FormatParser.RTFMetadataTest do
     assert m.properties["company"] == "Kırkalı"
     assert m.properties["keywords"] == "é"
     assert m.properties["doccomm"] == "AB"
-    refute inspect(m) =~ "SECRET"
+    refute inspect(m, limit: :infinity, printable_limit: :infinity) =~ "SECRET"
   end
 
   test "info dates and canonical nested user properties, no linked value retrieval" do
@@ -101,7 +103,7 @@ defmodule FormatParser.RTFMetadataTest do
            ]
 
     assert Enum.at(m.custom_properties, 4).linked
-    refute inspect(m) =~ "SECRET"
+    refute inspect(m, limit: :infinity, printable_limit: :infinity) =~ "SECRET"
   end
 
   test "layout sections font style color list and protection metadata" do
@@ -134,8 +136,8 @@ defmodule FormatParser.RTFMetadataTest do
     assert m.colors == [%{}, %{"red" => 1, "green" => 2, "blue" => 3}]
     assert m.table_counts["listlevel"] == 1 and m.table_counts["listoverride"] == 1
     assert m.table_counts["revision_authors"] == 2
-    refute inspect(m) =~ "SECRET"
-    refute inspect(m) =~ "SECOND AUTHOR"
+    refute inspect(m, limit: :infinity, printable_limit: :infinity) =~ "SECRET"
+    refute inspect(m, limit: :infinity, printable_limit: :infinity) =~ "SECOND AUTHOR"
   end
 
   test "pictures, binary bytes, objects, fields and ignored destinations are inert" do
@@ -169,8 +171,8 @@ defmodule FormatParser.RTFMetadataTest do
     assert m.structure["field"] == 1 and m.structure["footnote"] == 1
     assert m.structure["annotation"] == 1 and m.structure["header"] == 1
     assert m.structure["row"] == 1 and m.structure["cell"] == 2 and m.structure["par"] == 1
-    refute inspect(m) =~ "SECRET"
-    refute inspect(m) =~ "FORGED"
+    refute inspect(m, limit: :infinity, printable_limit: :infinity) =~ "SECRET"
+    refute inspect(m, limit: :infinity, printable_limit: :infinity) =~ "FORGED"
     refute Map.has_key?(m.layout, "paperw")
   end
 

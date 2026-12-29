@@ -60,11 +60,14 @@ defmodule FormatParser.AACTest do
              &(&1.key == "TIT2" and &1.value.text == ["Synthetic AAC silence"])
            )
 
-    assert m.audio_region_end - m.audio_region_start == m.audio_bytes
+    # ffprobe packet positions/sizes: 77..157 inclusive.
+    assert m.audio_region_start == 77
+    assert m.audio_region_end == 158
+    assert m.audio_bytes == 81
     assert m.complete
     assert m.frame_count == 6
     assert_in_delta m.duration_seconds, 0.128, 1.0e-8
-    assert m.first_frame_offset > 0
+    assert m.first_frame_offset == 77
   end
 
   test "all valid sampling indices, channel configurations and profiles" do

@@ -187,16 +187,26 @@ defmodule FormatParser.MatroskaTest do
       )
 
     targets = el(0x63C0, el(0x63C5, <<7>>) <> el(0x63C5, <<8>>))
-    tags = el(0x1254C367, el(0x7373, targets <> simple <> simple))
+    album = el(0x67C8, el(0x45A3, "ALBUM") <> el(0x4487, "Collection"))
+    tags = el(0x1254C367, el(0x7373, targets <> simple <> simple <> album))
 
     assert %Video{
              intrinsics: %{
-               tags: [%{targets: %{target_track_uids: [7, 8]}, simple_tags: [first, second]}]
+               tags: [
+                 %{targets: %{target_track_uids: [7, 8]}, simple_tags: [first, second, third]}
+               ]
              }
            } = FormatParser.parse(document(tags))
 
-    assert first == second
-    assert first.simple_tags == [%{tag_name: "ROLE", tag_string: "Author"}]
+    expected = %{
+      tag_name: "ARTIST",
+      tag_string: "Example",
+      simple_tags: [%{tag_name: "ROLE", tag_string: "Author"}]
+    }
+
+    assert ^expected = first
+    assert ^expected = second
+    assert %{tag_name: "ALBUM", tag_string: "Collection"} = third
   end
 
   test "truncated and hostile lengths, oversized fields and non-finite floats stay bounded" do

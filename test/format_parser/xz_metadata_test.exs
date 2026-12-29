@@ -38,8 +38,8 @@ defmodule FormatParser.XZMetadataTest do
   end
 
   defp first_stream(bytes) do
-    first = hd(metadata(bytes).streams)
-    binary_part(bytes, 0, first.stream_size)
+    # xz --robot -lvv: test-xz-checks.xz's first CRC32 stream is 64 bytes.
+    binary_part(bytes, 0, 64)
   end
 
   defp fix_crc(bytes, offset, length) do
@@ -78,7 +78,7 @@ defmodule FormatParser.XZMetadataTest do
     assert first.padded_size == 332
     assert first.block_padding == 1
     assert first.check_hex == "950f9abc037bc812"
-    assert first.check_computed == first.check_hex
+    assert first.check_computed == "950f9abc037bc812"
     assert [%{method: :lzma2, dictionary_size: 8_388_608}] = first.filters
     assert delta.offset == 1380
     assert delta.padding_after == 8
@@ -157,12 +157,11 @@ defmodule FormatParser.XZMetadataTest do
 
   test "header, footer and index CRC failures stop without inventing block records" do
     bytes = first_stream(fixture("checks"))
-    [stream] = metadata(bytes).streams
-
+    # 64-byte stream: 12-byte footer starts at 52; preceding index CRC at 48.
     for {offset, warning} <- [
           {8, :invalid_xz_header_crc},
-          {stream.footer_offset, :invalid_xz_footer_crc},
-          {stream.index_offset + stream.index_size - 4, :invalid_xz_index_crc}
+          {52, :invalid_xz_footer_crc},
+          {48, :invalid_xz_index_crc}
         ] do
       corrupt = patch(bytes, offset, <<bxor(:binary.at(bytes, offset), 1)>>)
       result = metadata(corrupt)
@@ -174,14 +173,13 @@ defmodule FormatParser.XZMetadataTest do
 
   test "block CRC failure and nonzero block padding are not treated as verified data" do
     bytes = fixture("streams")
-    [first | _] = metadata(bytes).streams
-    block = hd(first.blocks)
-    offset = block.offset + block.header_size - 4
+    # xz --robot -lvv reports first block offset 12 and 16-byte header.
+    offset = 24
     corrupt = metadata(patch(bytes, offset, <<bxor(:binary.at(bytes, offset), 1)>>))
     refute corrupt.complete
     assert :invalid_xz_block_header_crc in corrupt.warnings
     assert hd(hd(corrupt.streams).blocks).verification == :invalid_structure
-    padding_offset = block.data_offset + block.compressed_size
+    padding_offset = 335
     corrupt = metadata(patch(bytes, padding_offset, <<1>>))
     refute corrupt.complete
     assert :nonzero_xz_block_padding in corrupt.warnings
@@ -190,19 +188,16 @@ defmodule FormatParser.XZMetadataTest do
 
   test "corrupt data check or compressed data does not break index-derived later block locations" do
     bytes = fixture("streams")
-    block = hd(hd(metadata(bytes).streams).blocks)
 
     corrupt =
-      metadata(
-        patch(bytes, block.check_offset, <<bxor(:binary.at(bytes, block.check_offset), 1)>>)
-      )
+      metadata(patch(bytes, 336, <<bxor(:binary.at(bytes, 336), 1)>>))
 
     assert corrupt.complete
     refute corrupt.integrity_verified
     assert hd(hd(corrupt.streams).blocks).check_valid == false
     assert :invalid_xz_block_check in corrupt.warnings
     assert Enum.at(hd(corrupt.streams).blocks, 1).check_valid
-    corrupt = metadata(patch(bytes, block.data_offset, <<255>>))
+    corrupt = metadata(patch(bytes, 28, <<255>>))
     assert corrupt.complete
     assert :invalid_or_unsupported_xz_block_data in corrupt.warnings
     assert Enum.at(hd(corrupt.streams).blocks, 1).check_valid
@@ -210,10 +205,9 @@ defmodule FormatParser.XZMetadataTest do
 
   test "unknown check and filter IDs remain opaque; header/footer flags must match" do
     bytes = first_stream(fixture("checks"))
-    [stream] = metadata(bytes).streams
     flags = <<0, 2>>
     modified = patch(bytes, 0, header(flags))
-    modified = patch(modified, stream.footer_offset, footer(flags, stream.backward_size_raw))
+    modified = patch(modified, 52, footer(flags, 1))
     result = metadata(modified)
     assert result.complete
 
@@ -230,10 +224,8 @@ defmodule FormatParser.XZMetadataTest do
     refute mismatch.complete
     assert :xz_stream_flags_or_extent_mismatch in mismatch.warnings
 
-    block = hd(stream.blocks)
-    # This original fixture's simple LZMA2 chain begins in header byte 2.
-    modified =
-      patch(bytes, block.offset + 2, <<0x22>>) |> fix_crc(block.offset, block.header_size - 4)
+    # This fixture's LZMA2 chain begins at byte 14; block header is 12 bytes.
+    modified = patch(bytes, 14, <<0x22>>) |> fix_crc(12, 8)
 
     result = metadata(modified)
     assert result.complete

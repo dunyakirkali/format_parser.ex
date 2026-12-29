@@ -35,8 +35,8 @@ defmodule FormatParser.PDFMetadataTest do
       assert [%{filename: "example.txt", mime_type: "text/plain", declared_size: 20}] =
                m.attachments.files
 
-      refute inspect(m, limit: :infinity) =~ "NOT RETURNED"
-      refute inspect(m, limit: :infinity) =~ "synthetic attachment"
+      refute inspect(m, limit: :infinity, printable_limit: :infinity) =~ "NOT RETURNED"
+      refute inspect(m, limit: :infinity, printable_limit: :infinity) =~ "synthetic attachment"
     end
   end
 
@@ -133,6 +133,8 @@ defmodule FormatParser.PDFMetadataTest do
              }
            ] = m.forms.signatures
 
-    refute inspect(m) =~ "BADC0FFE"
+    refute inspect(m, limit: :infinity, printable_limit: :infinity) =~ "BADC0FFE"
+    refute Map.has_key?(hd(m.forms.signatures), :contents)
+    assert :nomatch = :binary.match(:erlang.term_to_binary(m), <<0xBA, 0xDC, 0x0F, 0xFE>>)
   end
 end

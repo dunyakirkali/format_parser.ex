@@ -158,21 +158,24 @@ defmodule FormatParser.BMPTest do
   end
 
   test "embedded JPEG and PNG use the existing bounded metadata readers" do
-    for {path, compression, format} <- [{"priv/test.jpg", 4, :jpg}, {"priv/test.png", 5, :png}] do
+    # Fixture dimensions independently checked with macOS sips.
+    for {path, compression, format, width, height} <- [
+          {"priv/test.jpg", 4, :jpg, 313, 234},
+          {"priv/test.png", 5, :png, 300, 300}
+        ] do
       pixels = File.read!(path)
-      original = FormatParser.parse(pixels)
 
       file =
         bmp(
-          info(40, original.width_px, original.height_px, 0, compression, byte_size(pixels)),
+          info(40, width, height, 0, compression, byte_size(pixels)),
           <<>>,
           pixels
         )
 
       m = FormatParser.parse(file).intrinsics
       assert m.embedded_image.format == format
-      assert m.embedded_image.width_px == original.width_px
-      assert m.embedded_image.height_px == original.height_px
+      assert m.embedded_image.width_px == width
+      assert m.embedded_image.height_px == height
       assert m.warnings == []
     end
   end

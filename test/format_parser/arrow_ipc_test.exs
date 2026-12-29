@@ -1,7 +1,6 @@
 defmodule FormatParser.ArrowIPCTest do
   use ExUnit.Case, async: true
   alias FormatParser.Data
-  alias FormatParser.Data.FlatBuffer
 
   defp parse(bytes) do
     assert %Data{format: :arrow, intrinsics: result} = FormatParser.parse(bytes)
@@ -15,11 +14,6 @@ defmodule FormatParser.ArrowIPCTest do
 
     binary_part(bytes, 0, offset) <>
       replacement <> binary_part(bytes, offset + size, byte_size(bytes) - offset - size)
-  end
-
-  defp footer_table(bytes, footer) do
-    {:ok, root} = FlatBuffer.root(binary_part(bytes, footer.offset, footer.length))
-    root
   end
 
   test "nested compressed Arrow file agrees with independent PyArrow schema and batch counts" do
@@ -59,8 +53,11 @@ defmodule FormatParser.ArrowIPCTest do
     assert Enum.all?(records, &(&1.details.buffers_valid and &1.details.field_node_count == 14))
     assert Enum.any?(hd(records).details.field_nodes, &(&1.null_count == 1))
     assert [%{key: "batch-note", value_bytes: 12}] = hd(records).custom_metadata
-    refute inspect(result) =~ "not returned by parser"
-    refute inspect(result) =~ "synthetic data value"
+
+    refute inspect(result, limit: :infinity, printable_limit: :infinity) =~
+             "not returned by parser"
+
+    refute inspect(result, limit: :infinity, printable_limit: :infinity) =~ "synthetic data value"
     refute result.body_payloads_read
     refute result.data_extracted
   end
@@ -151,10 +148,8 @@ defmodule FormatParser.ArrowIPCTest do
 
   test "footer block mismatch and out-of-bounds offset detected" do
     bytes = fixture("nested")
-    result = parse(bytes)
-    root = footer_table(bytes, result.footer)
-    assert {:ok, vector} = FlatBuffer.vector(root, 3, 24)
-    offset = result.footer.offset + vector.pos
+    # Independent FlatBuffers wire inspection of File.fbs: first record Block.offset.
+    offset = 5552
     changed = parse(patch(bytes, offset, <<8::little-64>>))
     assert :arrow_footer_block_mismatch in changed.warnings
     out = parse(patch(bytes, offset, <<0x7FFFFFFFFFFFFFFF::little-64>>))
@@ -164,20 +159,12 @@ defmodule FormatParser.ArrowIPCTest do
   test "record buffer range cannot exceed the declared body" do
     bytes = fixture("nested")
     result = parse(bytes)
-    record = Enum.find(result.messages, &(&1.type == :record_batch))
-
-    assert {:ok, root} =
-             FlatBuffer.root(binary_part(bytes, record.metadata_offset, record.metadata_length))
-
-    assert {:ok, header} = FlatBuffer.table(root, 2)
-    assert {:ok, buffers} = FlatBuffer.vector(header, 2, 16)
-
-    altered =
-      patch(bytes, record.metadata_offset + buffers.pos, <<record.body_length + 1::little-64>>)
+    # Independent Message.fbs inspection: first record buffer at 1504; body length 600.
+    altered = patch(bytes, 1504, <<601::little-64>>)
 
     assert :arrow_buffer_out_of_bounds in parse(altered).warnings
     # Body contents are deliberately not decoded or verified.
-    changed_body = patch(bytes, record.body_offset, :binary.copy(<<0xFF>>, record.body_length))
+    changed_body = patch(bytes, 2184, :binary.copy(<<0xFF>>, 600))
     assert parse(changed_body) == result
   end
 

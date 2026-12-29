@@ -14,7 +14,7 @@ defmodule FormatParser.VideoTest do
   end
 
   test "route passed result" do
-    assert FormatParser.Document.parse(%FormatParser.Image{}) == %FormatParser.Image{}
+    assert FormatParser.Video.parse(%FormatParser.Image{}) == %FormatParser.Image{}
   end
 
   test "flv" do

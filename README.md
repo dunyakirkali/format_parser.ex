@@ -204,7 +204,7 @@ When extending a parser:
 
 - Refer to the file format specification or an original reference implementation.
 - Extract known metadata and preserve bounded raw values when interpretation is uncertain.
-- Test real fixtures, synthetic edge cases and malformed input.
+- Test real fixtures, synthetic edge cases and malformed input using [independent test oracles](docs/testing.md).
 - Document the supported structures and explicit limitations.
 - Keep existing format atoms and public fields compatible, and avoid runtime dependencies.
 

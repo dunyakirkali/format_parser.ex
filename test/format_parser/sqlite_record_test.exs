@@ -91,7 +91,7 @@ defmodule FormatParser.SQLiteRecordTest do
               } = table_meta} = SQLiteRecord.decode_schema(table, encoding)
 
       refute Map.has_key?(table_meta, :sql)
-      refute inspect(table_meta) =~ "NO_DDL_PAYLOAD"
+      refute inspect(table_meta, limit: :infinity, printable_limit: :infinity) =~ "NO_DDL_PAYLOAD"
 
       assert {:ok,
               %{

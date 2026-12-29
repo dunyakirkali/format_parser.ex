@@ -36,7 +36,7 @@ defmodule FormatParser.PNGTest do
     assert m.modified_at.timezone == :utc
     assert Enum.map(m.chunks, & &1.type) == ~w(IHDR pHYs tIME IDAT IEND)
     assert Enum.all?(m.chunks, & &1.crc_valid)
-    assert m.image_data_bytes > 0
+    assert m.image_data_bytes == 11
     assert m.warnings == []
   end
 

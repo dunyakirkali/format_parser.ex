@@ -70,7 +70,7 @@ defmodule FormatParser.DOCXMetadataTest do
              Enum.filter(m.relationships, &(&1.mode == "External"))
 
     assert %{part: "media/example.bin", present: true} = List.last(m.relationships)
-    output = inspect(m, limit: :infinity)
+    output = inspect(m, limit: :infinity, printable_limit: :infinity)
     refute output =~ "BODY SECRET"
     refute output =~ "HEADER SECRET"
     refute output =~ "EMBEDDED SECRET"
@@ -93,7 +93,7 @@ defmodule FormatParser.DOCXMetadataTest do
       m = metadata(replace(~c"body/main.xml", fn _ -> document end))
       refute m.complete
       assert {"body/main.xml", :incomplete_xml} in m.warnings
-      refute inspect(m) =~ "file:///etc/passwd"
+      refute inspect(m, limit: :infinity, printable_limit: :infinity) =~ "file:///etc/passwd"
     end
   end
 

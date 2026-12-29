@@ -72,7 +72,7 @@ defmodule FormatParser.DuckDBCatalogTest do
     result = DuckDBCatalog.parse(field(100, <<1>>) <> entry <> stop())
     assert not result.complete
     assert [%{type: :view, name: "my_view", sql_bytes: 13, complete: false}] = result.entries
-    refute inspect(result) =~ "PRIVATE QUERY"
+    refute inspect(result, limit: :infinity, printable_limit: :infinity) =~ "PRIVATE QUERY"
   end
 
   test "malformed or over-budget catalog count and integers fail explicitly" do

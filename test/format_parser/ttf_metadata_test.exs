@@ -128,7 +128,7 @@ defmodule FormatParser.TTFMetadataTest do
     assert [%{ppem: 16, ppi: 72}] = m.extras["sbix"].strikes
     assert m.extras["SVG "].document_count == 1
     assert m.extras["gasp"].range_count == 2
-    refute inspect(m) =~ "PRIVATE-SVG-PAYLOAD"
+    refute inspect(m, limit: :infinity, printable_limit: :infinity) =~ "PRIVATE-SVG-PAYLOAD"
   end
 
   test "cmap format 13 arithmetic coverage excludes surrogates without expansion" do
@@ -186,7 +186,7 @@ defmodule FormatParser.TTFMetadataTest do
              m.names.records
 
     assert :invalid_sfnt_name_string in m.warnings
-    refute inspect(m) =~ secret
+    refute inspect(m, limit: :infinity, printable_limit: :infinity) =~ secret
   end
 
   test "COLR v1, bitmap location and signature descriptors without reading payload" do
@@ -203,7 +203,7 @@ defmodule FormatParser.TTFMetadataTest do
     assert m.extras["COLR"].paint_layer_count == 2
     assert [%{ppem_x: 16, ppem_y: 16, bit_depth: 32}] = m.extras["CBLC"].strikes
     assert m.extras["DSIG"].signature_count == 1
-    refute inspect(m) =~ "SECRET-SIGN!"
+    refute inspect(m, limit: :infinity, printable_limit: :infinity) =~ "SECRET-SIGN!"
   end
 
   test "duplicate/overlap/invalid tag and offsets are not read as metadata" do

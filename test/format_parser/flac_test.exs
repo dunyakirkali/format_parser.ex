@@ -71,13 +71,15 @@ defmodule FormatParser.FLACTest do
     assert_in_delta meta.duration_seconds, 39.876, 0.000001
     assert meta.streaminfo.audio_md5 == "e5d100c63f5188900c66b6a6a08ce2eb"
     assert meta.metadata_complete
-    assert meta.audio_bytes == byte_size(data) - meta.audio_offset
+    # Offset independently walked using FLAC metadata block lengths.
+    assert meta.audio_offset == 60_099
+    assert meta.audio_bytes == 16_592_678
     assert meta.warnings == []
 
     assert [%{mime_type: "image/jpeg", picture_kind: :front_cover, complete: true}] =
              values(meta, 6)
 
-    assert is_list(meta.tags["TITLE"])
+    assert meta.tags["TITLE"] == ["Bee Moved"]
   end
 
   test "streaminfo decodes all fields and handles unknown values" do

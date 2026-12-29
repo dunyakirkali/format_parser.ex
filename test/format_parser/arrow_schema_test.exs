@@ -16,20 +16,12 @@ defmodule FormatParser.ArrowSchemaTest do
 
   defp read(file), do: file |> schema_bytes() |> schema_table() |> ArrowSchema.parse()
 
-  defp field_table(schema, index) do
-    {:ok, vector} = FlatBuffer.vector(schema, 1, 4)
-    {:ok, field} = FlatBuffer.element_table(vector, index)
-    field
-  end
+  # Offsets independently inspected in the nested fixture's schema footer.
+  defp patch(bytes, offset, value) do
+    size = byte_size(value)
 
-  defp patch_field(table, index, value) do
-    <<offset::little-16>> = binary_part(table.bytes, table.vtable + 4 + index * 2, 2)
-    position = table.pos + offset
-    length = byte_size(value)
-    assert offset > 0
-
-    <<binary_part(table.bytes, 0, position)::binary, value::binary,
-      binary_part(table.bytes, position + length, byte_size(table.bytes) - position - length)::binary>>
+    binary_part(bytes, 0, offset) <>
+      value <> binary_part(bytes, offset + size, byte_size(bytes) - offset - size)
   end
 
   test "independently generated nested IPC schema: dictionary, nullable fields, metadata, physical counts" do
@@ -93,7 +85,7 @@ defmodule FormatParser.ArrowSchemaTest do
     assert [%{key: "original_schema", value_bytes: 13}, %{key: "binary-value", value_bytes: 3}] =
              result.custom_metadata
 
-    refute inspect(result) =~ "private-value"
+    refute inspect(result, limit: :infinity, printable_limit: :infinity) =~ "private-value"
   end
 
   test "variadic and run-end encoded buffers use physical minimum layout only" do
@@ -108,9 +100,7 @@ defmodule FormatParser.ArrowSchemaTest do
   end
 
   test "unknown type IDs are explicit and unknown schema layouts are not guessed" do
-    schema = schema_table(schema_bytes("priv/test-arrow-nested.arrow"))
-    table = field_table(schema, 0)
-    bytes = patch_field(table, 2, <<127>>)
+    bytes = patch(schema_bytes("priv/test-arrow-nested.arrow"), 1107, <<127>>)
     assert {:ok, result} = ArrowSchema.parse(schema_table(bytes))
     assert hd(result.fields).type == %{id: 127, name: :unknown}
     assert result.expected_buffers == nil
@@ -118,18 +108,18 @@ defmodule FormatParser.ArrowSchemaTest do
   end
 
   test "invalid known type and integer widths fail rather than being guessed" do
-    schema = schema_table(schema_bytes("priv/test-arrow-nested.arrow"))
-    field = field_table(schema, 0)
-    bytes = patch_field(field, 2, <<0>>)
+    original = schema_bytes("priv/test-arrow-nested.arrow")
+    bytes = patch(original, 1107, <<0>>)
     assert {:error, :arrow_missing_field_type} = ArrowSchema.parse(schema_table(bytes))
-    {:ok, type} = FlatBuffer.table(field, 3)
-    bytes = patch_field(type, 0, <<3::little-32>>)
+    bytes = patch(original, 1204, <<3::little-32>>)
     assert {:error, :arrow_invalid_integer_width} = ArrowSchema.parse(schema_table(bytes))
   end
 
   test "oversized vector and invalid references are rejected before traversal" do
-    schema = schema_table(schema_bytes("priv/test-arrow-nested.arrow"))
-    bytes = patch_field(schema, 1, <<0xFFFFFFFF::little-32>>)
-    assert {:error, _} = ArrowSchema.parse(schema_table(bytes))
+    original = schema_bytes("priv/test-arrow-nested.arrow")
+    bytes = patch(original, 360, <<100_001::little-32>>)
+    assert {:error, :flatbuffer_vector_extent} = ArrowSchema.parse(schema_table(bytes))
+    bytes = patch(original, 224, <<0xFFFFFFFF::little-32>>)
+    assert {:error, :flatbuffer_offset} = ArrowSchema.parse(schema_table(bytes))
   end
 end

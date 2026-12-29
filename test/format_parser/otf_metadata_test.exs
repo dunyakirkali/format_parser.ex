@@ -56,9 +56,9 @@ defmodule FormatParser.OTFMetadataTest do
     assert m.glyph_count == 5
     assert m.cmap.unicode_codepoint_count == 4
     assert m.names.preferred.family == "Synthetic CFF"
-    assert m.layout["GSUB"].features != []
-    assert m.layout["GPOS"].features != []
-    assert m.extras.table_presence["COLR"].length > 0
+    assert [%{tag: "salt"}] = m.layout["GSUB"].features
+    assert [%{tag: "kern"}] = m.layout["GPOS"].features
+    assert m.extras.table_presence["COLR"].length == 28
     f = font(m)
     assert f.strings.full_name.value == "Synthetic CFF Regular"
     assert f.font_bounding_box == [20, 0, 420, 620]
@@ -126,12 +126,12 @@ defmodule FormatParser.OTFMetadataTest do
     assert f.cid.ordering.value == "ExampleOrdering"
     assert f.cid.supplement == 0
     assert f.encoding == nil
-    assert f.charset == %{offset: f.charset.offset, format: 0, glyph_count: 2}
+    assert f.charset == %{offset: 156, format: 0, glyph_count: 2}
     assert f.font_dict_count == 1
     assert f.fd_select.range_count == 1
     assert m.cff.global_subroutines.count == 1
-    refute inspect(m) =~ "PRIVATE-CHARSTRING"
-    refute inspect(m) =~ "PRIVATE-SUBROUTINE"
+    refute inspect(m, limit: :infinity, printable_limit: :infinity) =~ "PRIVATE-CHARSTRING"
+    refute inspect(m, limit: :infinity, printable_limit: :infinity) =~ "PRIVATE-SUBROUTINE"
     refute :invalid_cff_fd_select in m.warnings
     bad = binary_part(cid_cff(), 0, byte_size(cid_cff()) - 1) <> <<3>>
     assert :invalid_cff_fd_select in cff_meta("CFF ", bad).warnings

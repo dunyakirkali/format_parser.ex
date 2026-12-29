@@ -1,7 +1,6 @@
 defmodule FormatParser.FeatherMetadataTest do
   use ExUnit.Case, async: true
   alias FormatParser.Data
-  alias FormatParser.Data.FlatBuffer
 
   defp fixture(name), do: File.read!("priv/test-feather-#{name}.feather")
 
@@ -17,30 +16,24 @@ defmodule FormatParser.FeatherMetadataTest do
       replacement <> binary_part(bytes, offset + size, byte_size(bytes) - offset - size)
   end
 
-  defp root(bytes, result) do
-    {:ok, table} =
-      FlatBuffer.root(binary_part(bytes, result.metadata_offset, result.metadata_length))
-
-    table
-  end
-
-  defp first_array(root) do
-    {:ok, cols} = FlatBuffer.vector(root, 2, 4)
-    {:ok, col} = FlatBuffer.element_table(cols, 0)
-    {:ok, array} = FlatBuffer.table(col, 1)
-    array
-  end
-
-  defp field_offset(table, index) do
-    <<offset::little-16>> = binary_part(table.bytes, table.vtable + 4 + 2 * index, 2)
-    table.pos + offset
-  end
+  # PyArrow V1 fixture (288 bytes): 200-byte FlatBuffer begins at byte 80.
+  # Independently located using Feather's footer and the FlatBuffers vtable
+  # layout (Python struct, without FormatParser): CTable fields at 108/112,
+  # first PrimitiveArray null/total bytes at 256/264; second offset at 152.
+  @metadata_offset 80
+  @version_offset 108
+  @rows_offset 112
+  @null_offset 256
+  @size_offset 264
+  @second_array_offset 152
 
   test "basic independently verified file, rows, nulls and padded buffer extents" do
     result = parse(fixture("basic"))
     assert result.complete
     assert result.format_version == :v1
     assert result.internal_version == 2
+    assert result.metadata_offset == @metadata_offset
+    assert result.metadata_length == 200
     assert result.row_count == 3
     assert result.column_count == 2
     assert result.statistics.null_count == 2
@@ -67,7 +60,7 @@ defmodule FormatParser.FeatherMetadataTest do
 
     refute result.data_payloads_read
     refute result.records_extracted
-    refute inspect(result) =~ "alpha"
+    refute inspect(result, limit: :infinity, printable_limit: :infinity) =~ "alpha"
   end
 
   test "empty table and Feather V2 retain distinct wire format recognition" do
@@ -92,7 +85,7 @@ defmodule FormatParser.FeatherMetadataTest do
     assert [%{name: "sample", user_metadata_bytes: 7, values: %{physical_type: :int8, length: 3}}] =
              result.columns
 
-    refute inspect(result) =~ "opaque"
+    refute inspect(result, limit: :infinity, printable_limit: :infinity) =~ "opaque"
   end
 
   test "malformed footer length, magic and FlatBuffer root" do
@@ -111,8 +104,7 @@ defmodule FormatParser.FeatherMetadataTest do
              :feather_footer_magic_mismatch
            ]
 
-    result = parse(bytes)
-    refute parse(patch(bytes, result.metadata_offset, <<0xFFFFFFFF::little-32>>)).complete
+    refute parse(patch(bytes, @metadata_offset, <<0xFFFFFFFF::little-32>>)).complete
 
     for n <- [4, 8, 12, 16, byte_size(bytes) - 1] do
       refute parse(binary_part(bytes, 0, n)).complete
@@ -121,20 +113,16 @@ defmodule FormatParser.FeatherMetadataTest do
 
   test "malformed array size and negative counts rejected before body access" do
     bytes = fixture("basic")
-    result = parse(bytes)
-    first = first_array(root(bytes, result))
-    null_offset = result.metadata_offset + field_offset(first, 4)
-    size_offset = result.metadata_offset + field_offset(first, 5)
 
-    assert parse(patch(bytes, null_offset, <<4::little-64>>)).warnings == [
+    assert parse(patch(bytes, @null_offset, <<4::little-64>>)).warnings == [
              :feather_array_extent_or_count
            ]
 
-    assert parse(patch(bytes, size_offset, <<0x7FFFFFFFFFFFFFFF::little-64>>)).warnings == [
+    assert parse(patch(bytes, @size_offset, <<0x7FFFFFFFFFFFFFFF::little-64>>)).warnings == [
              :feather_array_extent_or_count
            ]
 
-    short = parse(patch(bytes, size_offset, <<8::little-64>>))
+    short = parse(patch(bytes, @size_offset, <<8::little-64>>))
     refute short.complete
     assert :feather_invalid_fixed_width_layout in short.warnings
     assert hd(short.columns).values.buffers == []
@@ -143,22 +131,18 @@ defmodule FormatParser.FeatherMetadataTest do
   test "altered array bytes have no effect on metadata-only parser" do
     bytes = fixture("basic")
     result = parse(bytes)
-    changed = patch(bytes, 8, :binary.copy(<<0xFF>>, result.metadata_offset - 8))
+    changed = patch(bytes, 8, :binary.copy(<<0xFF>>, 72))
     assert parse(changed) == result
   end
 
   test "internal metadata version and aggregate row mismatch flagged" do
     bytes = fixture("basic")
-    result = parse(bytes)
-    table = root(bytes, result)
-    version_offset = result.metadata_offset + field_offset(table, 3)
-    rows_offset = result.metadata_offset + field_offset(table, 1)
 
-    assert parse(patch(bytes, version_offset, <<99::little-32>>)).warnings == [
+    assert parse(patch(bytes, @version_offset, <<99::little-32>>)).warnings == [
              :feather_unsupported_internal_version
            ]
 
-    mismatch = parse(patch(bytes, rows_offset, <<4::little-64>>))
+    mismatch = parse(patch(bytes, @rows_offset, <<4::little-64>>))
     refute mismatch.complete
     assert :feather_row_count_mismatch in mismatch.warnings
   end
@@ -185,12 +169,7 @@ defmodule FormatParser.FeatherMetadataTest do
 
   test "overlapping declared arrays are flagged without reading their content" do
     bytes = fixture("basic")
-    result = parse(bytes)
-    root = root(bytes, result)
-    assert {:ok, vector} = FlatBuffer.vector(root, 2, 4)
-    assert {:ok, column} = FlatBuffer.element_table(vector, 1)
-    assert {:ok, array} = FlatBuffer.table(column, 1)
-    changed = patch(bytes, result.metadata_offset + field_offset(array, 2), <<8::little-64>>)
+    changed = patch(bytes, @second_array_offset, <<8::little-64>>)
     assert :feather_overlapping_arrays in parse(changed).warnings
   end
 
@@ -210,8 +189,8 @@ defmodule FormatParser.FeatherMetadataTest do
     assert unordered.logical_type.index_type == :int16
     refute unordered.logical_type.ordered
     assert unordered.logical_type.level_count == 2
-    refute inspect(result) =~ "medium"
-    refute inspect(result) =~ "blue"
+    refute inspect(result, limit: :infinity, printable_limit: :infinity) =~ "medium"
+    refute inspect(result, limit: :infinity, printable_limit: :infinity) =~ "blue"
   end
 
   test "primitive type coverage and large offset width match independent PyArrow" do
