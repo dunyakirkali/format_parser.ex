@@ -14,7 +14,7 @@ defmodule FormatParser.Archive do
   - `:gz` - GZIP compressed file (bounded member metadata)
   - `:bz2` - BZIP2 compressed file (bounded stream metadata)
   - `:xz` - XZ compressed file (bounded stream metadata)
-  - `:tar` - TAR archive (ustar format)
+  - `:tar` - TAR archive (bounded member metadata)
   - `:iso` - ISO 9660 disc image
   - `:zstd` - Zstandard compressed file
   """
@@ -132,22 +132,17 @@ defmodule FormatParser.Archive do
       <<0x28, 0xB5, 0x2F, 0xFD, _rest::binary>> ->
         parse_zstd(file)
 
-      # TAR archive (ustar format) - magic at offset 257
+      # TAR archive (bounded member metadata) - magic at offset 257
       _ ->
         parse_tar_or_unknown(file)
     end
   end
 
   defp parse_tar_or_unknown(file) do
-    # TAR ustar magic is at offset 257
-    case file do
-      <<_::binary-size(257), "ustar", _rest::binary>> ->
-        parse_tar(file)
-
-      _ ->
-        if Archive.ZIP.split_recognizable?(file),
-          do: Archive.ZIP.parse(file),
-          else: {:error, file}
+    cond do
+      Archive.TarHeader.recognizable?(file) -> Archive.Tar.parse(file)
+      Archive.ZIP.split_recognizable?(file) -> Archive.ZIP.parse(file)
+      true -> {:error, file}
     end
   end
 
@@ -162,10 +157,6 @@ defmodule FormatParser.Archive do
   defp rar_or_unknown(<<"Rar!", 0x1A, 0x07, 0, _::binary>> = file), do: Archive.RAR.parse(file)
   defp rar_or_unknown(<<"Rar!", 0x1A, 0x07, 1, 0, _::binary>> = file), do: Archive.RAR.parse(file)
   defp rar_or_unknown(file), do: {:error, file}
-
-  defp parse_tar(<<_::binary>>) do
-    %Archive{format: :tar}
-  end
 
   defp parse_zstd(<<_::binary>>) do
     %Archive{format: :zstd}
