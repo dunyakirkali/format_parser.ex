@@ -5,6 +5,8 @@ defmodule FormatParser.Audio.FLACMetadata do
   payload locations without decoding images or resolving linked URIs.
   """
 
+  alias FormatParser.Metadata.Opaque
+
   @raw_limit 65_536
   @structured_limit 1_048_576
   @entry_limit 4096
@@ -346,15 +348,7 @@ defmodule FormatParser.Audio.FLACMetadata do
 
   defp take_bytes(_, _, _), do: :error
 
-  defp raw(data) do
-    size = min(byte_size(data), @raw_limit)
-
-    %{
-      data: :binary.copy(binary_part(data, 0, size)),
-      data_size: byte_size(data),
-      data_complete: size == byte_size(data)
-    }
-  end
+  defp raw(data), do: Opaque.raw(data, @raw_limit)
 
   defp printable_ascii?(<<>>), do: true
   defp printable_ascii?(<<byte, rest::binary>>) when byte in 32..126, do: printable_ascii?(rest)

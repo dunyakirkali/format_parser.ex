@@ -4,6 +4,7 @@ defmodule FormatParser.Audio.AIFFMetadata do
   Unknown payloads are preserved as bounded prefixes, not interpreted.
   """
   alias FormatParser.Audio.ID3
+  alias FormatParser.Metadata.Opaque
 
   @raw_limit 65_536
   @structured_limit 1_048_576
@@ -364,15 +365,7 @@ defmodule FormatParser.Audio.AIFFMetadata do
 
   defp mac_time(time), do: DateTime.from_unix!(time - @mac_epoch) |> DateTime.to_iso8601()
 
-  defp raw(data) do
-    size = min(byte_size(data), @raw_limit)
-
-    %{
-      data: :binary.copy(binary_part(data, 0, size)),
-      data_size: byte_size(data),
-      data_complete: size == byte_size(data)
-    }
-  end
+  defp raw(data), do: Opaque.raw(data, @raw_limit)
 
   defp flag(issues, true, issue), do: [issue | issues]
   defp flag(issues, false, _), do: issues

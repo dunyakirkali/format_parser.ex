@@ -4,6 +4,7 @@ defmodule FormatParser.Audio.MP3Tags do
   """
   import Bitwise
   alias FormatParser.Audio.ID3Text
+  alias FormatParser.Metadata.Opaque
 
   @raw_limit 65_536
   @max_ape_size 16 * 1024 * 1024
@@ -158,15 +159,7 @@ defmodule FormatParser.Audio.MP3Tags do
 
   defp ape_value(_, _, data), do: raw(data)
 
-  defp raw(data) do
-    n = min(byte_size(data), @raw_limit)
-
-    %{
-      data: :binary.copy(binary_part(data, 0, n)),
-      data_size: byte_size(data),
-      data_complete: n == byte_size(data)
-    }
-  end
+  defp raw(data), do: Opaque.raw(data, @raw_limit)
 
   defp latin(data) do
     data |> :binary.split(<<0>>) |> hd() |> ID3Text.text(0) |> String.trim_trailing()

@@ -5,6 +5,7 @@ defmodule FormatParser.Audio.ID3Frames do
   """
   import Bitwise
   alias FormatParser.Audio.ID3Text, as: Text
+  alias FormatParser.Metadata.Opaque
 
   @raw_limit 65_536
   @frame_limit 4096
@@ -562,15 +563,7 @@ defmodule FormatParser.Audio.ID3Frames do
   defp unknown_offset(n), do: n
   defp malformed(data), do: {raw(data), [:malformed_frame]}
 
-  defp raw(data) do
-    n = min(byte_size(data), @raw_limit)
-
-    %{
-      data: :binary.copy(binary_part(data, 0, n)),
-      data_size: byte_size(data),
-      data_complete: n == byte_size(data)
-    }
-  end
+  defp raw(data), do: Opaque.raw(data, @raw_limit)
 
   defp bit?(flags, mask), do: band(flags, mask) != 0
 end
