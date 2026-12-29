@@ -172,7 +172,7 @@ fully interpreted. Embedded metadata varies by file and format.
 
 ### Fonts, archives and data
 
-TrueType, OpenType CFF, WOFF1 and Windows FON fonts support detailed metadata extraction. WOFF2 provides container and table-directory metadata. ZIP, RAR, 7z, Gzip, Bzip2, XZ, TAR, ISO and Zstandard archives provide detailed header and member/entry inventory. Parquet provides bounded footer, schema and row-group metadata. SQLite provides bounded header, freelist and schema metadata; the remaining data formats currently focus on detection.
+TrueType, OpenType CFF, WOFF1 and Windows FON fonts support detailed metadata extraction. WOFF2 provides container and table-directory metadata. ZIP, RAR, 7z, Gzip, Bzip2, XZ, TAR, ISO and Zstandard archives provide detailed header and member/entry inventory. Parquet provides bounded footer, schema and row-group metadata. SQLite provides bounded header, freelist and schema metadata. DuckDB provides version-aware checkpoint, allocation and supported catalog metadata; the remaining data formats currently focus on detection.
 
 | Category | Format atoms |
 | --- | --- |
@@ -190,7 +190,7 @@ TrueType, OpenType CFF, WOFF1 and Windows FON fonts support detailed metadata ex
 | Archive | `:tar` ([detailed metadata](docs/tar-metadata.md): ustar/V7/GNU/PAX, signed checksums, long names and sparse extents) |
 | Archive | `:iso` ([detailed metadata](docs/iso-metadata.md): volume descriptors, primary/Joliet path tables, Rock Ridge, multi-extent and El Torito catalogs) |
 | Archive | `:zstd` ([bounded frame and seek table metadata](docs/zstd-metadata.md)) |
-| Data | `:pqt` ([Parquet footer metadata](docs/parquet-metadata.md)), `:sqlite3` ([SQLite schema metadata](docs/sqlite-metadata.md)), `:duckdb`, `:arrow`, `:feather` (v1) |
+| Data | `:pqt` ([Parquet footer metadata](docs/parquet-metadata.md)), `:sqlite3` ([SQLite schema metadata](docs/sqlite-metadata.md)), `:duckdb` ([DuckDB checkpoint metadata](docs/duckdb-metadata.md)), `:arrow`, `:feather` (v1) |
 
 Detection is based on recognized signatures and selected container markers, not
 every possible variant or extension. FON detection requires a resource-only
