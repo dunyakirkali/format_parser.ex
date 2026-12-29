@@ -44,7 +44,7 @@ defmodule FormatParser.PNGPropertyTest do
       end
 
       if color == 0 and depth == 8 do
-        bomb = :zlib.compress(:binary.copy("x", 16 * 1024 * 1024 + :rand.uniform(65536)))
+        bomb = :zlib.compress(:binary.copy("x", 16 * 1024 * 1024 + :rand.uniform(65_536)))
         text = chunk("zTXt", <<"Note", 0, 0, bomb::binary>>)
         m = FormatParser.parse(prefix <> text <> tail).intrinsics
         assert {:metadata_limit_reached, "zTXt"} in m.warnings
