@@ -7,6 +7,7 @@ defmodule FormatParser.Image.WebP do
   import Bitwise
   alias FormatParser.Image
   alias FormatParser.Metadata.{Exif, ICC}
+  alias FormatParser.RIFFChunk
 
   @max_chunks 10_000
   @max_metadata 16 * 1024 * 1024
@@ -42,36 +43,33 @@ defmodule FormatParser.Image.WebP do
   defp scan(_, offset, _, %{chunks_left: 0} = state, acc),
     do: {Enum.reverse(acc), incomplete(state, {:chunk_limit_reached, offset})}
 
-  defp scan(<<type::binary-size(4), length::little-32, rest::binary>>, offset, scope, state, acc) do
+  defp scan(<<type::binary-size(4), length::little-32, tail::binary>>, offset, scope, state, acc) do
+    {payload, rest, padding, status} = RIFFChunk.extent(tail, length)
     chunk = %{type: :binary.copy(type), offset: offset, data_offset: offset + 8, length: length}
     state = %{state | chunks_left: state.chunks_left - 1}
 
-    if length <= byte_size(rest) do
-      <<data::binary-size(length), remaining::binary>> = rest
-      {chunk, state} = decode_chunk(chunk, data, scope, state)
-      continue(remaining, chunk, scope, state, acc)
-    else
-      chunk = Map.merge(chunk, %{truncated: true, available_length: byte_size(rest)})
+    if status == :truncated_chunk do
+      chunk = Map.merge(chunk, %{truncated: true, available_length: byte_size(payload)})
       {Enum.reverse([chunk | acc]), incomplete(state, {:truncated_chunk, type, offset})}
+    else
+      {chunk, state} = decode_chunk(chunk, payload, scope, state)
+      continue(rest, padding, status, chunk, scope, state, acc)
     end
   end
 
   defp scan(_, offset, _, state, acc),
     do: {Enum.reverse(acc), incomplete(state, {:truncated_chunk_header, offset})}
 
-  defp continue(remaining, chunk, scope, state, acc) do
-    case {rem(chunk.length, 2), remaining} do
-      {0, _} ->
-        scan(remaining, chunk.data_offset + chunk.length, scope, state, [chunk | acc])
+  defp continue(_, _, :missing_chunk_padding, chunk, _, state, acc),
+    do: {Enum.reverse([chunk | acc]), incomplete(state, {:missing_padding, chunk.offset})}
 
-      {1, <<padding, rest::binary>>} ->
-        state = if padding == 0, do: state, else: warn(state, {:nonzero_padding, chunk.offset})
-        chunk = Map.put(chunk, :padding, padding)
-        scan(rest, chunk.data_offset + chunk.length + 1, scope, state, [chunk | acc])
+  defp continue(rest, nil, :complete, chunk, scope, state, acc),
+    do: scan(rest, chunk.data_offset + chunk.length, scope, state, [chunk | acc])
 
-      {1, <<>>} ->
-        {Enum.reverse([chunk | acc]), incomplete(state, {:missing_padding, chunk.offset})}
-    end
+  defp continue(rest, padding, :complete, chunk, scope, state, acc) do
+    state = if padding == 0, do: state, else: warn(state, {:nonzero_padding, chunk.offset})
+    chunk = Map.put(chunk, :padding, padding)
+    scan(rest, chunk.data_offset + chunk.length + 1, scope, state, [chunk | acc])
   end
 
   defp decode_chunk(%{type: "ANMF"} = chunk, data, :top, state) do

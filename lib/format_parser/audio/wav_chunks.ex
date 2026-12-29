@@ -1,5 +1,6 @@
 defmodule FormatParser.Audio.WAVChunks do
   @moduledoc false
+  alias FormatParser.RIFFChunk
 
   @max_chunks 4096
   @sentinel 0xFFFFFFFF
@@ -118,31 +119,15 @@ defmodule FormatParser.Audio.WAVChunks do
   end
 
   defp read_chunk(id, size, length, tail, offset, state, left, acc) do
-    available = min(length, byte_size(tail))
+    {chunk, rest, _padding, status} = RIFFChunk.describe(id, length, offset, tail)
+    chunk = Map.put(chunk, :declared_size, size)
 
-    chunk = %{
-      id: :binary.copy(id),
-      offset: offset,
-      data_offset: offset + 8,
-      declared_size: size,
-      size: length,
-      available_size: available,
-      complete: available == length,
-      payload: binary_part(tail, 0, available)
-    }
+    case status do
+      :complete ->
+        scan(rest, offset + 8 + byte_size(tail) - byte_size(rest), state, left - 1, [chunk | acc])
 
-    padded = length + rem(length, 2)
-
-    cond do
-      length > byte_size(tail) ->
-        {Enum.reverse([chunk | acc]), [{:truncated_chunk, offset}]}
-
-      padded > byte_size(tail) ->
-        {Enum.reverse([chunk | acc]), [{:missing_chunk_padding, offset}]}
-
-      true ->
-        rest = binary_part(tail, padded, byte_size(tail) - padded)
-        scan(rest, offset + 8 + padded, state, left - 1, [chunk | acc])
+      issue ->
+        {Enum.reverse([chunk | acc]), [{issue, offset}]}
     end
   end
 end

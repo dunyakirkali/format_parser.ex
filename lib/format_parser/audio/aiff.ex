@@ -5,6 +5,7 @@ defmodule FormatParser.Audio.AIFF do
   """
   alias FormatParser.Audio
   alias FormatParser.Audio.AIFFMetadata
+  alias FormatParser.RIFFChunk
 
   @max_chunks 4096
   @max_metadata_bytes 8 * 1024 * 1024
@@ -70,41 +71,25 @@ defmodule FormatParser.Audio.AIFF do
   defp scan(_, offset, %{left: 0}, acc, issues),
     do: {Enum.reverse(acc), Enum.reverse([{:chunk_count_limit, offset} | issues])}
 
-  defp scan(<<id::binary-size(4), size::32, rest::binary>>, offset, state, acc, issues) do
-    available = min(size, byte_size(rest))
-    payload = binary_part(rest, 0, available)
-
-    entry = %{
-      id: :binary.copy(id),
-      offset: offset,
-      data_offset: offset + 8,
-      size: size,
-      available_size: available,
-      complete: available == size
-    }
-
+  defp scan(<<id::binary-size(4), size::32, tail::binary>> = data, offset, state, acc, issues) do
+    {entry, rest, _padding, status} = RIFFChunk.describe(id, size, offset, tail)
+    {payload, entry} = Map.pop(entry, :payload)
     {value, warnings, next} = decode(entry, payload, state)
     entry = Map.put(entry, :value, value)
     issues = Enum.reduce(warnings, issues, &[{&1, offset} | &2])
-    next_chunk(rest, entry, next, [entry | acc], issues)
+
+    case status do
+      :complete ->
+        next_offset = offset + byte_size(data) - byte_size(rest)
+        scan(rest, next_offset, %{next | left: next.left - 1}, [entry | acc], issues)
+
+      issue ->
+        {Enum.reverse([entry | acc]), Enum.reverse([{issue, offset} | issues])}
+    end
   end
 
   defp scan(_, offset, _, acc, issues),
     do: {Enum.reverse(acc), Enum.reverse([{:truncated_chunk_header, offset} | issues])}
-
-  defp next_chunk(_, %{complete: false, offset: offset}, _, acc, issues),
-    do: {Enum.reverse(acc), Enum.reverse([{:truncated_chunk, offset} | issues])}
-
-  defp next_chunk(rest, entry, state, acc, issues) do
-    padded = entry.size + rem(entry.size, 2)
-
-    if padded <= byte_size(rest) do
-      tail = binary_part(rest, padded, byte_size(rest) - padded)
-      scan(tail, entry.data_offset + padded, %{state | left: state.left - 1}, acc, issues)
-    else
-      {Enum.reverse(acc), Enum.reverse([{:missing_chunk_padding, entry.offset} | issues])}
-    end
-  end
 
   defp decode(entry, payload, state) do
     cost = AIFFMetadata.cost(entry.id, payload)

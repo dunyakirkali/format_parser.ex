@@ -3,6 +3,7 @@ defmodule FormatParser.Video.AVIChunks do
   Bounded RIFF/AVI and OpenDML AVIX chunk walker. Media payloads are skipped,
   including nested rec lists; indexes inside movi are retained.
   """
+  alias FormatParser.RIFFChunk
   @metadata_limit 8192
   @media_limit 100_000
   @lists ["hdrl", "strl", "odml", "INFO", "movi", "rec "]
@@ -80,27 +81,19 @@ defmodule FormatParser.Video.AVIChunks do
   defp retain_index(node, acc, {n, m}), do: {[node | acc], {n - 1, m}, true}
 
   defp chunk(<<id::binary-size(4), size::little-32, tail::binary>>, offset, budget, depth, scope) do
-    amount = min(size, byte_size(tail))
-    <<payload::binary-size(^amount), _::binary>> = tail
-    padded = size + rem(size, 2)
-    consumed = min(padded, byte_size(tail))
-    rest = binary_part(tail, consumed, byte_size(tail) - consumed)
+    {node, rest, _padding, status} = RIFFChunk.describe(id, size, offset, tail)
     budget = consume(budget, scope)
 
     {type, children, retained, remaining, complete} =
-      body(id, payload, offset + 8, budget, depth, scope)
+      body(id, node.payload, node.data_offset, budget, depth, scope)
 
-    node = %{
-      id: :binary.copy(id),
-      type: type,
-      offset: offset,
-      data_offset: offset + 8,
-      size: size,
-      available_size: amount,
-      complete: complete and padded <= byte_size(tail),
-      payload: retained,
-      children: children
-    }
+    node =
+      Map.merge(node, %{
+        type: type,
+        complete: complete and status == :complete,
+        payload: retained,
+        children: children
+      })
 
     {node, rest, remaining}
   end
