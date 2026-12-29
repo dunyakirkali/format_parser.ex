@@ -4,6 +4,7 @@ defmodule FormatParser.Document.OPCZIP do
   Only stored and raw-DEFLATE entries are decoded; no filesystem extraction.
   """
   import Bitwise
+  alias FormatParser.BoundedInflate
   @entry_limit 8192
   @directory_limit 8 * 1024 * 1024
   @part_limit 8 * 1024 * 1024
@@ -188,33 +189,13 @@ defmodule FormatParser.Document.OPCZIP do
   defp inflate(0, data, _), do: {:ok, data}
 
   defp inflate(8, data, size) do
-    z = :zlib.open()
-
-    try do
-      :ok = :zlib.inflateInit(z, -15)
-      value = batches(z, data, [], 0, size)
-      if match?({:ok, _}, value), do: :zlib.inflateEnd(z)
-      value
-    catch
-      _, _ -> :error
-    after
-      :zlib.close(z)
+    case BoundedInflate.inflate(data, :raw, size) do
+      {:ok, decoded} -> {:ok, decoded}
+      _ -> :error
     end
   end
 
   defp inflate(_, _, _), do: :error
-
-  defp batches(z, data, acc, count, limit) do
-    {status, out} = :zlib.safeInflate(z, data)
-    next = count + IO.iodata_length(out)
-
-    cond do
-      next > limit -> :error
-      status == :finished -> {:ok, IO.iodata_to_binary(Enum.reverse([out | acc]))}
-      next == count and data == <<>> -> :error
-      true -> batches(z, <<>>, [out | acc], next, limit)
-    end
-  end
 
   @doc "Adds a bounded diagnostic."
   @spec warn(map(), term()) :: map()

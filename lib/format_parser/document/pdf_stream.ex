@@ -5,6 +5,7 @@ defmodule FormatParser.Document.PDFStream do
   Never decodes page contents or media attachments.
   """
   import Bitwise
+  alias FormatParser.BoundedInflate
   alias FormatParser.Document.PDFSyntax
   @limit 8 * 1024 * 1024
   @whitespace [0, 9, 10, 12, 13, 32]
@@ -70,35 +71,10 @@ defmodule FormatParser.Document.PDFStream do
   defp filter(_, _, _), do: {:error, :unsupported_filter}
 
   defp inflate(data) do
-    z = :zlib.open()
-
-    try do
-      :ok = :zlib.inflateInit(z)
-      result = inflate_batches(z, data, [], 0)
-      if match?({:ok, _}, result), do: :zlib.inflateEnd(z)
-      result
-    catch
-      _, _ -> {:error, :invalid_flate_stream}
-    after
-      :zlib.close(z)
-    end
-  end
-
-  defp inflate_batches(z, data, acc, size) do
-    case :zlib.safeInflate(z, data) do
-      {status, out} when status in [:continue, :finished] ->
-        previous = size
-        size = size + IO.iodata_length(out)
-
-        cond do
-          size > @limit -> {:error, :decoded_stream_limit}
-          status == :finished -> {:ok, IO.iodata_to_binary(Enum.reverse([out | acc]))}
-          size == previous and data == <<>> -> {:error, :invalid_flate_stream}
-          true -> inflate_batches(z, <<>>, [out | acc], size)
-        end
-
-      _ ->
-        {:error, :invalid_flate_stream}
+    case BoundedInflate.inflate(data, :zlib, @limit) do
+      {:ok, decoded} -> {:ok, decoded}
+      {:error, :output_limit} -> {:error, :decoded_stream_limit}
+      {:error, :invalid_stream} -> {:error, :invalid_flate_stream}
     end
   end
 
