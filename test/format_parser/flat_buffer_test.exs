@@ -128,7 +128,8 @@ defmodule FormatParser.Data.FlatBufferTest do
             <<offset::little-64, metadata_length::little-32, _padding::32,
               body_length::little-64>>} = FB.element_struct(blocks, 0)
 
-    assert offset > 0 and metadata_length > 0 and body_length > 0
+    # Independent File.fbs wire inspection of the first Block struct.
+    assert {offset, metadata_length, body_length} == {1320, 864, 600}
   end
 
   defp sample do

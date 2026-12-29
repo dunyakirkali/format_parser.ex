@@ -31,7 +31,22 @@ defmodule FormatParser.MP3Test do
       <<0x7FF::11, version::2, 1::2, 1::1, index::4, rate::2, pad::1, 0::1, mode::2, 0::2, 0::1,
         1::1, 0::2>>
 
-    size = Audio.MP3Frames.header(header).frame_size
+    # MPEG Layer III frame lengths independently calculated from the bitrate
+    # and sampling-frequency tables (ISO/IEC 11172-3 and 13818-3).
+    # All synthetic fixtures use rate index 0; fail if a new case is not listed.
+    size =
+      Map.fetch!(
+        %{
+          {3, 9, 0} => 417,
+          {3, 8, 0} => 365,
+          {2, 9, 0} => 261,
+          {2, 8, 0} => 208,
+          {0, 9, 0} => 522,
+          {0, 8, 0} => 417
+        },
+        {version, index, rate}
+      ) + pad
+
     header <> payload <> :binary.copy(<<0>>, size - 4 - byte_size(payload))
   end
 
@@ -164,11 +179,11 @@ defmodule FormatParser.MP3Test do
   test "trailing ID3v2.4 footer locates tag instead of counting it as audio" do
     suffix = tag(4, frame("TIT2", <<3, "after">>, 4), 0x10)
     m = meta(audio() <> suffix)
-    assert m.audio_region_end == byte_size(audio())
+    assert m.audio_region_end == 834
     assert m.complete and m.frame_count == 2
     assert m.tags["TIT2"] == ["after"]
     assert [%{footer_valid: true, offset: offset}] = m.id3v2
-    assert offset == byte_size(audio())
+    assert offset == 834
   end
 
   test "global v2.3 unsynchronisation and per-frame v2.4 unsynchronisation" do
@@ -282,7 +297,7 @@ defmodule FormatParser.MP3Test do
 
     m = meta(audio() <> ape_header <> item <> ape_footer <> v1)
     assert m.complete and m.frame_count == 2
-    assert m.audio_region_end == byte_size(audio())
+    assert m.audio_region_end == 834
     assert %{title: "Title", artist: "Artist", track: 7, genre_id: 17, version: "1.1"} = m.id3v1
 
     assert %{

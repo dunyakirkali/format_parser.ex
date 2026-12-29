@@ -91,8 +91,10 @@ defmodule FormatParser.ParquetMetadataTest do
              &(&1.key == "purpose" and &1.value == %{byte_length: 26})
            )
 
-    refute inspect(result) =~ "not returned by parser"
-    refute inspect(result) =~ "row-0"
+    refute inspect(result, limit: :infinity, printable_limit: :infinity) =~
+             "not returned by parser"
+
+    refute inspect(result, limit: :infinity, printable_limit: :infinity) =~ "row-0"
   end
 
   test "zero-row group uses absent data page offsets, not false corruption" do
@@ -102,6 +104,7 @@ defmodule FormatParser.ParquetMetadataTest do
     assert result.statistics.leaf_column_count == 7
     assert result.statistics.row_group_rows == 0
     assert [group] = result.row_groups
+    assert length(group.columns) == 7
     assert Enum.all?(group.columns, &(&1.metadata.num_values == 0))
     assert Enum.all?(group.columns, &(&1.metadata.statistics == nil))
     assert Enum.any?(group.columns, &is_nil(&1.metadata.data_extent))
@@ -112,12 +115,15 @@ defmodule FormatParser.ParquetMetadataTest do
     assert result.complete
     assert result.statistics.external_column_chunk_count == 21
 
+    assert Enum.map(result.row_groups, &length(&1.columns)) == [7, 7, 7]
+    columns = Enum.flat_map(result.row_groups, & &1.columns)
+
     assert Enum.all?(
-             hd(result.row_groups).columns,
+             columns,
              &(&1.location == :external and &1.file_path == "../not-read.parquet")
            )
 
-    assert Enum.all?(hd(result.row_groups).columns, &is_nil(&1.metadata.data_extent.in_bounds))
+    assert Enum.all?(columns, &is_nil(&1.metadata.data_extent.in_bounds))
   end
 
   test "signed plaintext footer and encrypted column descriptors" do
@@ -143,11 +149,15 @@ defmodule FormatParser.ParquetMetadataTest do
     assert result.encrypted_footer
     assert result.warnings == [:encrypted_parquet_footer]
     assert result.encryption.algorithm == :aes_gcm_v1
-    assert result.encrypted_metadata_bytes + result.crypto_metadata_bytes == result.footer_size
-    assert result.encrypted_ciphertext_bytes + 32 == result.encrypted_metadata_bytes
+    # Independent Apache Thrift CompactProtocol footer walk and framing length.
+    assert result.footer_offset == 341
+    assert result.footer_size == 1041
+    assert result.crypto_metadata_bytes == 244
+    assert result.encrypted_metadata_bytes == 797
+    assert result.encrypted_ciphertext_bytes == 765
     refute Map.has_key?(result, :schema)
     refute Map.has_key?(result, :num_rows)
-    off = result.footer_offset + result.crypto_metadata_bytes
+    off = 585
 
     corrupt =
       binary_part(bytes, 0, off) <>

@@ -49,7 +49,8 @@ defmodule FormatParser.ISOMetadataTest do
     assert primary.volume_set_size == 1
     assert primary.volume_sequence_number == 1
     assert primary.dates.expires == nil
-    assert %DateTime{} = primary.dates.created.utc
+    # ECMA-119 PVD creation field independently inspected at 16 * 2048 + 813.
+    assert DateTime.compare(primary.dates.created.utc, ~U[2026-12-29 09:37:05Z]) == :eq
     assert result.joliet_volume == nil
     assert result.primary_hierarchy.path_tables.consistent
 
@@ -130,7 +131,8 @@ defmodule FormatParser.ISOMetadataTest do
     assert long.name == "long-" <> String.duplicate("x", 205) <> ".txt"
     assert long.rock_ridge.continuation_bytes > 0
     relocation = Enum.find(result.entries, &(&1.child_link_target != nil))
-    assert relocation.rock_ridge.child_link_lba == relocation.child_link_target.extent_lba
+    assert relocation.rock_ridge.child_link_lba == 28
+    assert relocation.child_link_target.extent_lba == 28
     assert relocation.child_link_target.extent.in_bounds
   end
 

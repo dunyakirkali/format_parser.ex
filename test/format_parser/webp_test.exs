@@ -139,7 +139,10 @@ defmodule FormatParser.WebPTest do
     assert first.encoding == :lossless and second.encoding == :lossy
     assert first.has_alpha and second.has_alpha
     parent = Enum.find(meta.chunks, &(&1.type == "ANMF"))
-    assert hd(first.chunks).offset == parent.data_offset + 16
+    # RIFF header 12 + VP8X 18 + ANIM 14 + ANMF header 8 + frame header 16.
+    assert parent.offset == 44
+    assert parent.data_offset == 52
+    assert hd(first.chunks).offset == 68
     assert %{data: <<1>>, type: "abcd"} = List.last(first.chunks)
     assert meta.warnings == []
   end

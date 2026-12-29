@@ -144,9 +144,9 @@ defmodule FormatParser.XLSXMetadataTest do
     assert [%{attributes: %{"name" => "PivotExample"}, counts: %{"pivotField" => 1}}] =
              hd(m.sheets).related_parts["pivotTable"]
 
-    refute inspect(m, limit: :infinity) =~ "SECRET COLUMN"
-    refute inspect(m, limit: :infinity) =~ "SECRET CONNECTION"
-    refute inspect(m, limit: :infinity) =~ "SECRET QUERY"
+    refute inspect(m, limit: :infinity, printable_limit: :infinity) =~ "SECRET COLUMN"
+    refute inspect(m, limit: :infinity, printable_limit: :infinity) =~ "SECRET CONNECTION"
+    refute inspect(m, limit: :infinity, printable_limit: :infinity) =~ "SECRET QUERY"
   end
 
   test "strict namespace, UTF16 and relocated workbook are supported" do
@@ -197,7 +197,7 @@ defmodule FormatParser.XLSXMetadataTest do
       assert {"xl/worksheets/sheet1.xml", warning} in m.warnings
       assert m.properties.core.title == "Synthetic workbook"
       assert List.last(m.sheets).complete
-      refute inspect(m) =~ "file:///etc/passwd"
+      refute inspect(m, limit: :infinity, printable_limit: :infinity) =~ "file:///etc/passwd"
     end
   end
 

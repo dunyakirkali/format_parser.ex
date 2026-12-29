@@ -85,7 +85,7 @@ defmodule FormatParser.PPTXMetadataTest do
     assert [%{part: nil, present: false, target: "https://example.invalid/"}] =
              Enum.filter(slide.relationships, &(&1.mode == "External"))
 
-    output = inspect(m, limit: :infinity)
+    output = inspect(m, limit: :infinity, printable_limit: :infinity)
     refute output =~ "SLIDE SECRET"
     refute output =~ "TABLE SECRET"
     refute output =~ "CHART SECRET"
@@ -144,7 +144,7 @@ defmodule FormatParser.PPTXMetadataTest do
              hd(m.slides).structure.animations
 
     assert [%{counts: %{comments: 1}}] = hd(m.slides).related_parts["comments"]
-    output = inspect(m, limit: :infinity)
+    output = inspect(m, limit: :infinity, printable_limit: :infinity)
     refute output =~ "SECRET HASH"
     refute output =~ "SECRET COMMAND"
     refute output =~ "SECRET COMMENT"
@@ -198,7 +198,7 @@ defmodule FormatParser.PPTXMetadataTest do
       assert {"ppt/slides/slide1.xml", warning} in m.warnings
       assert List.last(m.slides).complete
       assert m.properties.core.title == "Synthetic presentation"
-      refute inspect(m) =~ "file:///etc/passwd"
+      refute inspect(m, limit: :infinity, printable_limit: :infinity) =~ "file:///etc/passwd"
     end
   end
 
@@ -246,7 +246,7 @@ defmodule FormatParser.PPTXMetadataTest do
     assert m.signatures_present
     assert [%{part: "ppt/vbaProject.bin"}] = m.package.macro_parts
     assert [%{part: "_xmlsignatures/sig1.xml"}] = m.package.signature_parts
-    refute inspect(m, limit: :infinity) =~ "MACRO SECRET"
-    refute inspect(m, limit: :infinity) =~ "SIGNATURE SECRET"
+    refute inspect(m, limit: :infinity, printable_limit: :infinity) =~ "MACRO SECRET"
+    refute inspect(m, limit: :infinity, printable_limit: :infinity) =~ "SIGNATURE SECRET"
   end
 end

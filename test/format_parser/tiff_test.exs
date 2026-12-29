@@ -108,7 +108,9 @@ defmodule FormatParser.TIFFTest do
       assert result.intrinsics.byte_order == endian
       assert result.intrinsics.page_count == 2
       assert result.intrinsics.warnings == []
-      assert result.intrinsics.page_offsets == [8, directory(result, :ifd1).offset]
+      # TIFF 6.0: 8-byte header + 2-byte count + 15 12-byte entries + 4-byte next IFD.
+      assert result.intrinsics.page_offsets == [8, 194]
+      assert directory(result, :ifd1).offset == 194
       tags = fields(directory(result, :ifd0))
       assert tags[258].value == [8, 8, 8]
       assert tags[271].raw_data == <<"Canon", 0>>
@@ -144,7 +146,10 @@ defmodule FormatParser.TIFFTest do
       assert tags[273].value == [4_294_967_400, 4_294_967_500]
       assert tags[65_001].value == -2
       assert tags[65_002].value == {72, 1}
-      assert directory(result, :sub_ifd).offset == tags[330].value
+      # BigTIFF: 16-byte header, 8-byte count, seven 20-byte entries,
+      # 8-byte next IFD and 4 bytes of alignment padding.
+      assert tags[330].value == 176
+      assert directory(result, :sub_ifd).offset == 176
     end
   end
 
@@ -294,13 +299,18 @@ defmodule FormatParser.TIFFTest do
   end
 
   test "real TIFF fixtures expose named metadata" do
-    for path <- ["priv/test.tif", "priv/test2.tif"] do
+    # Independently identified with file(1): CCITT Group 4 (4) and LZW (5).
+    for {path, compression, width, height} <- [
+          {"priv/test.tif", 4, 1728, 2376},
+          {"priv/test2.tif", 5, 320, 240}
+        ] do
       result = path |> File.read!() |> FormatParser.parse()
       assert result.intrinsics.page_count >= 1
       assert result.intrinsics.warnings == []
       tags = fields(directory(result, :ifd0))
       assert tags[259].name == :compression
-      assert is_integer(tags[259].value)
+      assert tags[259].value == compression
+      assert {result.width_px, result.height_px} == {width, height}
     end
   end
 end

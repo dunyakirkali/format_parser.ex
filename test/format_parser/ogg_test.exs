@@ -64,8 +64,57 @@ defmodule FormatParser.OggTest do
     assert [%{packet_count: 1483, complete: true, warnings: [], last_granule: 1_154_917}] =
              meta.ogg.streams
 
-    assert Enum.map(meta.ogg.pages, & &1.offset) ==
-             Enum.sort(Enum.map(meta.ogg.pages, & &1.offset))
+    # Independent Ogg page-header walk (27 byte header + lacing table + payload).
+    assert Enum.map(meta.ogg.pages, & &1.offset) == [
+             0,
+             58,
+             3909,
+             8154,
+             12_365,
+             16_596,
+             20_756,
+             25_003,
+             29_218,
+             33_408,
+             37_602,
+             41_896,
+             46_227,
+             50_460,
+             54_625,
+             58_915,
+             63_085,
+             67_302,
+             71_550,
+             75_768,
+             80_037,
+             84_275,
+             88_489,
+             92_666,
+             96_894,
+             101_125,
+             105_394,
+             109_625,
+             113_904,
+             118_209,
+             122_427,
+             126_598,
+             130_935,
+             135_212,
+             139_418,
+             143_605,
+             147_754,
+             152_006,
+             156_202,
+             160_441,
+             164_680,
+             168_871,
+             173_042,
+             177_211,
+             181_439,
+             185_648,
+             189_961,
+             194_161
+           ]
   end
 
   test "existing Opus fixture uses 48 kHz timeline and subtracts pre-skip" do
@@ -123,8 +172,10 @@ defmodule FormatParser.OggTest do
     assert m.comments.framing_bit
     assert [%{packet_count: 4, header_packets: [_, second, third], warnings: []}] = m.ogg.streams
     assert second.size == byte_size(tags)
-    assert second.first_page_offset == Enum.at(m.ogg.pages, 1).offset
-    assert third.first_page_offset == Enum.at(m.ogg.pages, 2).offset
+    assert second.first_page_offset == 58
+    assert third.first_page_offset == 341
+    assert Enum.at(m.ogg.pages, 1).offset == 58
+    assert Enum.at(m.ogg.pages, 2).offset == 341
     assert Enum.at(m.ogg.pages, 1).granule_position == nil
     assert Enum.at(m.ogg.pages, 2).continued
     assert Enum.at(m.ogg.pages, 2).checksum == 0x12345678

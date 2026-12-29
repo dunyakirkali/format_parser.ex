@@ -85,7 +85,7 @@ defmodule FormatParser.ODSMetadataTest do
            ] = m.workbook.named_ranges
 
     assert [%{"name" => "ExampleValidation"}] = m.workbook.validations
-    output = inspect(m, limit: :infinity)
+    output = inspect(m, limit: :infinity, printable_limit: :infinity)
 
     for secret <- [
           "CELL SECRET",
@@ -204,7 +204,7 @@ defmodule FormatParser.ODSMetadataTest do
              }
            ] = m.workbook.pivots
 
-    output = inspect(m, limit: :infinity)
+    output = inspect(m, limit: :infinity, printable_limit: :infinity)
     for secret <- ["NESTED SECRET", "SECRET SQL", "SECRET FIELD"], do: refute(output =~ secret)
   end
 
@@ -239,7 +239,7 @@ defmodule FormatParser.ODSMetadataTest do
     assert m.sheet_count == 0
     assert m.properties.properties.title == "Synthetic ODS"
     refute m.complete
-    output = inspect(m, limit: :infinity)
+    output = inspect(m, limit: :infinity, printable_limit: :infinity)
 
     for secret <- ["SECRET CHECKSUM", "SECRET IV", "SCRIPT SECRET", "SIGNATURE SECRET"],
         do: refute(output =~ secret)
@@ -256,7 +256,7 @@ defmodule FormatParser.ODSMetadataTest do
       refute m.complete
       assert {"content.xml", warning} in m.warnings
       assert m.properties.properties.title == "Synthetic ODS"
-      refute inspect(m) =~ "file:///etc/passwd"
+      refute inspect(m, limit: :infinity, printable_limit: :infinity) =~ "file:///etc/passwd"
     end
 
     m =
@@ -319,6 +319,6 @@ defmodule FormatParser.ODSMetadataTest do
     assert hd(m.sheets).logical_counts.formula_cells == 3
     assert hd(m.sheets).counts.formula_elements == 1
     assert List.last(m.sheets).hidden
-    refute inspect(m, limit: :infinity) =~ "123456"
+    refute inspect(m, limit: :infinity, printable_limit: :infinity) =~ "123456"
   end
 end

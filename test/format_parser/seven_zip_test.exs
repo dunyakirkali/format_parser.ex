@@ -60,8 +60,8 @@ defmodule FormatParser.SevenZipTest do
     assert file.compressed_size == nil
     assert file.folder_index == 0
     assert file.unix_mode == 0o100644
-    assert %DateTime{} = file.modified_at
-    assert file.accessed_at == file.modified_at
+    assert file.modified_at == ~U[2024-12-24 11:30:00.000000Z]
+    assert file.accessed_at == ~U[2024-12-24 11:30:00.000000Z]
     refute file.crc_verified
     refute result.file_payloads_read
 
@@ -175,9 +175,9 @@ defmodule FormatParser.SevenZipTest do
 
   test "encoded header CRC corruption and oversized declared header are opaque" do
     bytes = fixture("encoded")
-    result = metadata(bytes)
-    [%{offset: offset}] = result.encoded_header_streams.packed_streams
-    <<head::binary-size(offset), b, tail::binary>> = bytes
+    # Raw encoded NextHeader PackInfo places the metadata stream at 32 + 84.
+    assert [%{offset: 116}] = metadata(bytes).encoded_header_streams.packed_streams
+    <<head::binary-size(116), b, tail::binary>> = bytes
     corrupt = metadata(<<head::binary, bxor(b, 255), tail::binary>>)
     assert corrupt.next_header_crc_valid
     refute corrupt.complete

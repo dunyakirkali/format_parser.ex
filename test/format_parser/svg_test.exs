@@ -109,7 +109,9 @@ defmodule FormatParser.SVGTest do
     assert Enum.map(i.prolog, & &1.kind) == [:pi, :pi, :comment, :doctype]
     path = Enum.find(i.elements, &(&1.local_name == "path"))
     group = Enum.find(i.elements, &(&1.attributes["id"] == "group"))
-    assert path.parent == group.index
+    assert group.index == 10
+    assert path.index == 11
+    assert path.parent == 10
     assert path.attributes["d"] == "M 0 0 L 10 5"
   end
 

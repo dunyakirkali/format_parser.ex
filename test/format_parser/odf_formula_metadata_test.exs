@@ -53,7 +53,7 @@ defmodule FormatParser.ODFFormulaMetadataTest do
     assert [%{kind: "mtable", row_count: 2, cell_count: 4, maximum_declared_columns: 2}] =
              m.formula.tables
 
-    refute inspect(m) =~ "1 over x"
+    refute inspect(m, limit: :infinity, printable_limit: :infinity) =~ "1 over x"
   end
 
   test "prefixed MathML, content operators, matrices and piecewise counts" do
@@ -76,8 +76,8 @@ defmodule FormatParser.ODFFormulaMetadataTest do
              %{kind: "piecewise", row_count: 2, otherwise_count: 1, cell_count: 3}
            ] = m.formula.tables
 
-    refute inspect(m) =~ "SECRET VARIABLE"
-    refute inspect(m) =~ "123456"
+    refute inspect(m, limit: :infinity, printable_limit: :infinity) =~ "SECRET VARIABLE"
+    refute inspect(m, limit: :infinity, printable_limit: :infinity) =~ "123456"
   end
 
   test "annotation subtrees and foreign namespace impostors are excluded; links counted not exposed" do
@@ -105,7 +105,7 @@ defmodule FormatParser.ODFFormulaMetadataTest do
     assert m.formula.element_counts["unknown"] == 1
 
     for secret <- ["SECRET", "HIDDEN", "unknown_key_that_is_not_retained", "example.invalid"] do
-      refute inspect(m) =~ secret
+      refute inspect(m, limit: :infinity, printable_limit: :infinity) =~ secret
     end
   end
 
@@ -150,7 +150,7 @@ defmodule FormatParser.ODFFormulaMetadataTest do
     assert m.formula_count == 1 and m.formula.table_count == 1
     assert m.properties.properties.title == "Synthetic ODF Formula"
     assert m.security.macros_present and m.security.signatures_present
-    refute inspect(m) =~ "SECRET"
+    refute inspect(m, limit: :infinity, printable_limit: :infinity) =~ "SECRET"
 
     encrypted =
       files
@@ -167,7 +167,7 @@ defmodule FormatParser.ODFFormulaMetadataTest do
     assert encrypted.security.encrypted
     assert encrypted.formula_count == 0
     assert {"content.xml", :encrypted_odf_part} in encrypted.warnings
-    refute inspect(encrypted) =~ "CHECKSUM SECRET"
+    refute inspect(encrypted, limit: :infinity, printable_limit: :infinity) =~ "CHECKSUM SECRET"
   end
 
   test "DTD, invalid root, truncation, deep and oversized MathML stay bounded" do
@@ -185,7 +185,7 @@ defmodule FormatParser.ODFFormulaMetadataTest do
       refute m.complete
       assert warning in m.warnings
       assert m.properties.properties.title == "Synthetic ODF Formula"
-      refute inspect(m) =~ "file:///etc/passwd"
+      refute inspect(m, limit: :infinity, printable_limit: :infinity) =~ "file:///etc/passwd"
     end
   end
 
@@ -205,7 +205,7 @@ defmodule FormatParser.ODFFormulaMetadataTest do
     m = metadata(pack(files))
     assert m.settings.values["BaseFontHeight"].value == 12
     assert m.settings.values["IsTextMode"].value == true
-    refute inspect(m) =~ "SECRET"
+    refute inspect(m, limit: :infinity, printable_limit: :infinity) =~ "SECRET"
   end
 
   test "formula-template MIME, UTF16, older mode and generic ODF subtype routing" do

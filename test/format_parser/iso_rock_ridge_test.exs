@@ -189,7 +189,7 @@ defmodule FormatParser.IsoRockRidgeTest do
     assert [%{id: "AA", length: 19, version: 1, source: :system_use}, %{id: "ST"}] =
              result.entries
 
-    refute inspect(result) =~ "PRIVATE PAYLOAD"
+    refute inspect(result, limit: :infinity, printable_limit: :infinity) =~ "PRIVATE PAYLOAD"
     assert result.name == nil
     assert result.warnings == []
 

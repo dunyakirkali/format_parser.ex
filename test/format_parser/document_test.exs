@@ -25,14 +25,10 @@ defmodule FormatParser.DocumentTest do
   end
 
   test "pdf" do
-    Path.wildcard("priv/pdf/*.pdf")
-    |> Enum.each(fn x ->
-      {:ok, file} = File.read(x)
+    file = File.read!("priv/pdf/test.pdf")
 
-      assert FormatParser.parse(file).format == :pdf
-      assert FormatParser.parse(file).nature == :document
-      assert FormatParser.parse(file).intrinsics[:page_count] == 1
-    end)
+    assert %FormatParser.Document{format: :pdf, nature: :document, intrinsics: %{page_count: 1}} =
+             FormatParser.parse(file)
   end
 
   test "docx" do

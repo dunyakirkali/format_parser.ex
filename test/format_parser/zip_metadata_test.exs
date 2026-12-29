@@ -80,8 +80,8 @@ defmodule FormatParser.ZIPMetadataTest do
     assert entry(m, "link").kind == :symlink
     assert :parent_segment in entry(m, "../unsafe.txt").path_issues
     assert :drive_or_stream_separator in entry(m, "C:/unsafe.txt").path_issues
-    refute inspect(m) =~ "PRIVATE LINK TARGET"
-    refute inspect(m) =~ "OPAQUE EXTRA"
+    refute inspect(m, limit: :infinity, printable_limit: :infinity) =~ "PRIVATE LINK TARGET"
+    refute inspect(m, limit: :infinity, printable_limit: :infinity) =~ "OPAQUE EXTRA"
   end
 
   test "streamed ZIP32 and forced ZIP64 local headers use matching data descriptors" do
@@ -118,16 +118,14 @@ defmodule FormatParser.ZIPMetadataTest do
 
   test "unsigned data descriptor is checked at exact payload end" do
     file = fixture("stream")
-    m = metadata(file)
-    [e] = m.entries
-    offset = e.local_header.descriptor.offset
-    <<before::binary-size(offset), "PK", 7, 8, after_data::binary>> = file
+    # Raw ZIP signature locations: descriptor 72, central directory 88, EOCD 144.
+    <<before::binary-72, "PK", 7, 8, after_data::binary>> = file
 
     changed =
       patch(
         before <> after_data,
-        m.eocd.eocd_offset - 4 + 16,
-        <<m.eocd.directory_offset - 4::little-32>>
+        156,
+        <<84::little-32>>
       )
 
     [value] = metadata(changed).entries
@@ -152,13 +150,13 @@ defmodule FormatParser.ZIPMetadataTest do
     changed =
       patch(
         file,
-        m.eocd.eocd_offset + 8,
+        253,
         <<0xFFFF::little-16, 0xFFFF::little-16, 0xFFFFFFFF::little-32, 0xFFFFFFFF::little-32>>
       )
 
     assert metadata(changed).complete
     assert metadata(changed).eocd.entry_count == 1
-    bad = patch(file, m.eocd.zip64.locator_offset + 8, <<0xFFFFFFFFFFFFFFFF::little-64>>)
+    bad = patch(file, 233, <<0xFFFFFFFFFFFFFFFF::little-64>>)
     assert :unavailable_or_invalid_zip64_eocd in metadata(bad).warnings
   end
 
@@ -190,9 +188,13 @@ defmodule FormatParser.ZIPMetadataTest do
     assert m.complete and m.totals.encrypted_count == 1
     assert [e] = m.entries
     assert e.flags.encrypted and e.method == :stored
-    assert e.compressed_size == e.size + 12
+    # Python zipfile directory inventory: plain.txt contains 27 bytes,
+    # with a 12-byte traditional encryption header in its stored size.
+    assert e.name == "plain.txt" and e.size == 27 and e.compressed_size == 39
     refute e.crc_verified
-    refute inspect(m) =~ "Original encrypted fixture"
+
+    refute inspect(m, limit: :infinity, printable_limit: :infinity) =~
+             "Original encrypted fixture"
 
     aes = extra(0x9901, <<2::little-16, "AE", 3, 8::little-16>>)
     local = local("encrypted", aes, 1, 99)
@@ -227,37 +229,35 @@ defmodule FormatParser.ZIPMetadataTest do
 
   test "EOCD signature in a comment cannot replace a supported central directory" do
     file = fixture("stream")
-    m = metadata(file)
     fake_offset = byte_size(file)
     fake = eocd(0, 0, fake_offset)
-    changed = patch(file, m.eocd.eocd_offset + 20, <<byte_size(fake)::little-16>>) <> fake
+    changed = patch(file, 164, <<byte_size(fake)::little-16>>) <> fake
     m = metadata(changed)
     assert m.entry_count == 1 and m.eocd.comment_length == 22
-    assert m.eocd.eocd_offset != fake_offset
+    assert m.eocd.eocd_offset == 144
   end
 
   test "local name, CRC/size, descriptor and payload extent mismatches are diagnostic" do
     file = fixture("stream")
-    [e] = metadata(file).entries
     changed = patch(file, 30, "X")
     [bad] = metadata(changed).entries
     assert :zip_local_name_mismatch in bad.warnings
     assert not bad.local_header.valid
-    changed = patch(file, e.local_header.descriptor.offset + 4, <<1::little-32>>)
+    changed = patch(file, 76, <<1::little-32>>)
     [bad] = metadata(changed).entries
     assert :invalid_zip_data_descriptor in bad.warnings
-    changed = patch(file, metadata(file).eocd.directory_offset + 20, <<0xFFFFFFFE::little-32>>)
+    changed = patch(file, 108, <<0xFFFFFFFE::little-32>>)
     [bad] = metadata(changed).entries
     assert :invalid_zip_payload_extent in bad.warnings
   end
 
   test "overlapping local records do not return potentially embedded payload metadata" do
     file = fixture("stream")
-    m = metadata(file)
-    locals = binary_part(file, 0, m.eocd.directory_offset)
-    cd = binary_part(file, m.eocd.directory_offset, m.eocd.directory_size)
+    locals = binary_part(file, 0, 88)
+    cd = binary_part(file, 88, 56)
     m = metadata(archive(locals, cd <> cd, 2))
     assert :overlapping_zip_local_extents in m.warnings
+    assert length(m.entries) == 2
 
     assert Enum.all?(
              m.entries,
@@ -291,7 +291,7 @@ defmodule FormatParser.ZIPMetadataTest do
     assert m.complete
     assert m.directory_records.archive_extra_data == %{length: 7}
     assert m.directory_records.digital_signature == %{length: 7, verified: false}
-    refute inspect(m) =~ "PRIVATE"
+    refute inspect(m, limit: :infinity, printable_limit: :infinity) =~ "PRIVATE"
   end
 
   test "extra-field and declared entry limits remain bounded" do
@@ -326,8 +326,7 @@ defmodule FormatParser.ZIPMetadataTest do
 
   test "local-only streaming, truncated prefixes and document package routing" do
     file = fixture("stream")
-    m = metadata(file)
-    partial = metadata(binary_part(file, 0, m.eocd.directory_offset))
+    partial = metadata(binary_part(file, 0, 88))
     assert partial.source == :local_headers
     assert :missing_or_invalid_zip_eocd in partial.warnings
     assert {0, :zip_streamed_entry_without_central_sizes} in partial.warnings

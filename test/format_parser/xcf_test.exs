@@ -199,7 +199,14 @@ defmodule FormatParser.XCFTest do
     assert i.metadata.comment == "Hello"
     assert i.metadata.xmp == "<xmp/>"
     assert i.metadata.exif_data == exif
-    assert is_map(i.metadata.exif)
+
+    assert %{
+             byte_order: :little,
+             container: :classic,
+             directories: [%{kind: :ifd0, offset: 8, entries: []}],
+             warnings: []
+           } = i.metadata.exif
+
     assert List.last(i.parasites).data == <<1, 2>>
     assert %{name: {:unknown, 99}, status: :opaque, value: <<1, 2, 3>>} = List.last(i.properties)
   end

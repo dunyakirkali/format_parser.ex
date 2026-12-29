@@ -77,8 +77,11 @@ defmodule FormatParser.SQLiteMetadataTest do
              %{name: "keyed", type: :table, root_btree: %{type: :index_leaf}} | _
            ] = result.schema.objects
 
-    refute inspect(result) =~ "private synthetic row"
-    refute inspect(result) =~ "not returned by parser"
+    refute inspect(result, limit: :infinity, printable_limit: :infinity) =~
+             "private synthetic row"
+
+    refute inspect(result, limit: :infinity, printable_limit: :infinity) =~
+             "not returned by parser"
   end
 
   test "UTF16BE schema interior/leaf traversal and long DDL overflow chain" do
@@ -96,7 +99,9 @@ defmodule FormatParser.SQLiteMetadataTest do
              result.schema.objects
 
     assert Enum.map(result.schema.objects, & &1.rowid) == Enum.to_list(1..77)
-    refute inspect(result) =~ String.duplicate("x", 100)
+
+    refute inspect(result, limit: :infinity, printable_limit: :infinity) =~
+             String.duplicate("x", 100)
   end
 
   test "64KiB zero content offset and WAL-mode header without replay" do
@@ -174,9 +179,9 @@ defmodule FormatParser.SQLiteMetadataTest do
 
   test "freelist cycle, duplicate leaf, and count mismatch reported" do
     bytes = fixture("utf16le")
-    result = parse(bytes)
-    trunk = result.header.first_freelist_trunk
-    offset = (trunk - 1) * result.header.page_size
+    # Raw header: page size 512 at offset16, first freelist trunk 11 at offset32.
+    trunk = 11
+    offset = 5120
     corrupt = parse(patch(bytes, offset, <<trunk::32>>))
     assert :sqlite_invalid_freelist_or_limit in corrupt.warnings
     duplicate = parse(patch(bytes, offset + 8, <<trunk::32>>))

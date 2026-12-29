@@ -11,8 +11,6 @@ defmodule FormatParser.WOFFMetadataTest do
     before <> replacement <> rest
   end
 
-  defp header(file), do: metadata(file).woff.header
-
   defp table_record(file, tag) do
     <<_::binary-12, count::16, _::binary-30, entries::binary>> = file
     <<entries::binary-size(count * 20), _::binary>> = entries
@@ -38,10 +36,11 @@ defmodule FormatParser.WOFFMetadataTest do
   end
 
   defp replace_metadata(file, xml) do
-    h = header(file)
+    # Original WOFF fixture metadata starts at byte 2392 (header offset 24).
+    metadata_offset = 2392
     compressed = :zlib.compress(xml)
-    end_offset = h.metadata_offset + byte_size(compressed)
-    data = binary_part(file, 0, h.metadata_offset) <> compressed
+    end_offset = metadata_offset + byte_size(compressed)
+    data = binary_part(file, 0, metadata_offset) <> compressed
 
     data
     |> patch(8, <<end_offset::32>>)
@@ -60,11 +59,12 @@ defmodule FormatParser.WOFFMetadataTest do
     assert m.woff.header.sfnt_format == :ttf
     assert m.woff.header.table_count == 25
     assert Enum.all?(m.woff.tables, & &1.checksum_valid)
-    assert m.woff.totals.compressed_table_count > 0
-    assert m.woff.totals.compressed_table_count < 25
-    assert m.woff.totals.compression_ratio < 1
-    assert m.woff.private_data == %{offset: m.woff.header.private_offset, length: 20, valid: true}
-    refute inspect(m) =~ "OPAQUE PRIVATE BLOCK"
+    # WOFF directory decoded independently with Python struct (25 entries).
+    assert m.woff.totals.compressed_table_count == 19
+    assert_in_delta m.woff.totals.compression_ratio, 0.6411432604, 0.000001
+    assert m.woff.header.private_offset == 2744
+    assert m.woff.private_data == %{offset: 2744, length: 20, valid: true}
+    refute inspect(m, limit: :infinity, printable_limit: :infinity) =~ "OPAQUE PRIVATE BLOCK"
   end
 
   test "independent CFF OpenType wrapped WOFF reuses CFF metadata" do
@@ -120,8 +120,8 @@ defmodule FormatParser.WOFFMetadataTest do
 
     m = metadata(file)
     assert [%{text: "visible text"}] = m.woff.metadata.properties.description.texts
-    refute inspect(m) =~ "PRIVATE SCRIPT"
-    refute inspect(m) =~ "PRIVATE FOREIGN"
+    refute inspect(m, limit: :infinity, printable_limit: :infinity) =~ "PRIVATE SCRIPT"
+    refute inspect(m, limit: :infinity, printable_limit: :infinity) =~ "PRIVATE FOREIGN"
     huge = patch(fixture(), 32, <<0xFFFFFFFF::32>>)
     assert :invalid_or_limited_woff_metadata in metadata(huge).warnings
   end
@@ -130,7 +130,7 @@ defmodule FormatParser.WOFFMetadataTest do
     original = :binary.copy("a", 128 * 1024)
     compressed = :zlib.compress(original)
 
-    assert metadata(wrapper("test", compressed, byte_size(original), checksum(original))).woff.tables
+    assert metadata(wrapper("test", compressed, byte_size(original), 0xB0B08000)).woff.tables
            |> hd()
            |> Map.fetch!(:checksum_valid)
 
@@ -140,7 +140,7 @@ defmodule FormatParser.WOFFMetadataTest do
           compressed <> :zlib.compress("abc")
         ] do
       assert {"test", :invalid_woff_compressed_table} in metadata(
-               wrapper("test", bad, byte_size(original), checksum(original))
+               wrapper("test", bad, byte_size(original), 0xB0B08000)
              ).warnings
     end
 
@@ -160,18 +160,12 @@ defmodule FormatParser.WOFFMetadataTest do
   test "directory bounds, alignment, duplicates, padding, size mismatch and checksum failure" do
     file = fixture()
     record = table_record(file, "head")
-    table = Enum.find(metadata(file).woff.tables, &(&1.tag == "head"))
     assert {"head", :invalid_woff_table} in metadata(patch(file, record + 4, <<1::32>>)).warnings
     assert :duplicate_woff_tag in metadata(patch(file, record, "name")).warnings
     assert :woff_sfnt_size_mismatch in metadata(patch(file, 16, <<0::32>>)).warnings
 
-    overlap =
-      Enum.find(
-        metadata(file).woff.tables,
-        &(&1.offset != table.offset and &1.compressed_length > 0)
-      )
-
-    m = metadata(patch(file, record + 4, <<overlap.offset::32>>))
+    # COLR table starts at 1648; force head to overlap its stored range.
+    m = metadata(patch(file, record + 4, <<1648::32>>))
     assert Enum.any?(m.warnings, &match?({_, :woff_table_overlap}, &1))
     refute Map.has_key?(m, :glyph_count)
 
@@ -179,16 +173,12 @@ defmodule FormatParser.WOFFMetadataTest do
              patch(file, record + 16, <<0::32>>)
            ).warnings
 
-    padded = Enum.find(metadata(file).woff.tables, &(rem(&1.compressed_length, 4) != 0))
-
-    assert {padded.tag, :invalid_woff_padding} in metadata(
-             patch(file, padded.offset + padded.compressed_length, <<1>>)
-           ).warnings
+    # COLR's 27 stored bytes occupy 1648..1674, so byte 1675 must be zero.
+    assert {"COLR", :invalid_woff_padding} in metadata(patch(file, 1675, <<1>>)).warnings
   end
 
   test "optional block overlap and malformed private offsets are inert" do
-    h = header(fixture())
-    file = patch(fixture(), 36, <<h.metadata_offset::32>>)
+    file = patch(fixture(), 36, <<2392::32>>)
     m = metadata(file)
     assert m.glyph_count == 6
     assert m.woff.metadata.properties == nil

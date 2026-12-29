@@ -62,7 +62,7 @@ defmodule FormatParser.EPUBMetadataTest do
              %{types: ["page-list"], links: [%{fragment: "p1"}]}
            ] = p.navigation.nav.groups
 
-    output = inspect(m, limit: :infinity)
+    output = inspect(m, limit: :infinity, printable_limit: :infinity)
     refute output =~ "BOOK SECRET"
     refute output =~ "NAV SECRET"
   end
@@ -89,7 +89,7 @@ defmodule FormatParser.EPUBMetadataTest do
              %{kind: "pageTarget", fragment: "p1"}
            ] = p.navigation.ncx.entries
 
-    refute inspect(m, limit: :infinity) =~ "NCX SECRET"
+    refute inspect(m, limit: :infinity, printable_limit: :infinity) =~ "NCX SECRET"
   end
 
   test "multiple rootfiles, percent escaped names, case sensitivity, internal and external references" do
@@ -148,7 +148,7 @@ defmodule FormatParser.EPUBMetadataTest do
     assert %{part: nil, present: false, external: true} =
              Enum.find(p.manifest, &(&1.id == "remote"))
 
-    refute inspect(m, limit: :infinity) =~ "SECRET PAYLOAD"
+    refute inspect(m, limit: :infinity, printable_limit: :infinity) =~ "SECRET PAYLOAD"
   end
 
   test "encryption and signature descriptors never decode protected content or credentials" do
@@ -182,9 +182,9 @@ defmodule FormatParser.EPUBMetadataTest do
 
     assert {"OPS/nav.xhtml", :encrypted_epub_part} in m.warnings
     refute m.complete
-    refute inspect(m, limit: :infinity) =~ "SECRET SIGNATURE"
-    refute inspect(m, limit: :infinity) =~ "SECRET RIGHTS"
-    refute inspect(m, limit: :infinity) =~ "SECRET LICENSE"
+    refute inspect(m, limit: :infinity, printable_limit: :infinity) =~ "SECRET SIGNATURE"
+    refute inspect(m, limit: :infinity, printable_limit: :infinity) =~ "SECRET RIGHTS"
+    refute inspect(m, limit: :infinity, printable_limit: :infinity) =~ "SECRET LICENSE"
   end
 
   test "malformed XML, DTD and oversized package parts degrade safely" do
@@ -197,7 +197,7 @@ defmodule FormatParser.EPUBMetadataTest do
       m = metadata(members() |> replace(~c"OPS/book.opf", fn _ -> body end) |> pack())
       refute m.complete
       assert {"OPS/book.opf", warning} in m.warnings
-      refute inspect(m) =~ "file:///etc/passwd"
+      refute inspect(m, limit: :infinity, printable_limit: :infinity) =~ "file:///etc/passwd"
     end
   end
 

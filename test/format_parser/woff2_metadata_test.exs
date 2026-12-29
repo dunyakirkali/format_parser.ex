@@ -115,18 +115,21 @@ defmodule FormatParser.WOFF2MetadataTest do
              valid: true
            }
 
-    refute inspect(m) =~ "OPAQUE PRIVATE BLOCK"
-    refute inspect(m) =~ "Example Vendor"
-    h = m.woff2.header
-    bad = metadata(patch(fixture(), 28, <<h.metadata_offset - 4::32>>))
+    refute inspect(m, limit: :infinity, printable_limit: :infinity) =~ "OPAQUE PRIVATE BLOCK"
+    refute inspect(m, limit: :infinity, printable_limit: :infinity) =~ "Example Vendor"
+    # Independent WOFF2 header/directory walk: compressed stream 107,
+    # extended metadata 1276, private data 1368.
+    assert m.woff2.compressed_data.offset == 107
+    assert m.woff2.header.metadata_offset == 1276
+    bad = metadata(patch(fixture(), 28, <<1272::32>>))
     assert :invalid_woff2_metadata_block in bad.warnings
     assert not bad.woff2.metadata.valid
-    bad = metadata(patch(fixture(), 40, <<h.metadata_offset::32>>))
+    bad = metadata(patch(fixture(), 40, <<1276::32>>))
     assert :invalid_woff2_private_block in bad.warnings
     assert :invalid_woff2_metadata_block in bad.warnings
-    bad = metadata(patch(fixture(), h.metadata_offset, <<0x11>>))
+    bad = metadata(patch(fixture(), 1276, <<0x11>>))
     assert :invalid_woff2_metadata_block in bad.warnings
-    bad = metadata(patch(fixture(), m.woff2.compressed_data.offset, <<0x11>>))
+    bad = metadata(patch(fixture(), 107, <<0x11>>))
     assert :invalid_woff2_compressed_block in bad.warnings
   end
 

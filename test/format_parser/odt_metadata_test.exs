@@ -84,7 +84,7 @@ defmodule FormatParser.ODTMetadataTest do
     assert m.settings.values["ZoomValue"].value == 120
     refute Map.has_key?(m.settings.values, "PrinterName")
     assert [%{external: true, present: false, href: "https://example.invalid/"}] = s.references
-    output = inspect(m, limit: :infinity)
+    output = inspect(m, limit: :infinity, printable_limit: :infinity)
 
     for secret <- [
           "BODY SECRET",
@@ -123,7 +123,7 @@ defmodule FormatParser.ODTMetadataTest do
 
     m = metadata(file)
     assert m.page_count == 4
-    refute inspect(m, limit: :infinity) =~ "NESTED SECRET"
+    refute inspect(m, limit: :infinity, printable_limit: :infinity) =~ "NESTED SECRET"
   end
 
   test "tracked changes, scripts and signatures are metadata-only, encrypted root metadata skipped" do
@@ -171,7 +171,7 @@ defmodule FormatParser.ODTMetadataTest do
     assert {"meta.xml", :encrypted_odf_part} in m.warnings
     assert m.properties.properties == %{}
     refute m.complete
-    output = inspect(m, limit: :infinity)
+    output = inspect(m, limit: :infinity, printable_limit: :infinity)
 
     for secret <- [
           "SECRET KEY",
@@ -197,7 +197,7 @@ defmodule FormatParser.ODTMetadataTest do
       refute m.complete
       assert {"content.xml", warning} in m.warnings
       assert m.properties.properties.title == "Synthetic ODT"
-      refute inspect(m) =~ "file:///etc/passwd"
+      refute inspect(m, limit: :infinity, printable_limit: :infinity) =~ "file:///etc/passwd"
     end
 
     m =

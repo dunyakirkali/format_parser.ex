@@ -18,12 +18,13 @@ defmodule FormatParser.DuckDBMetadataTest do
       replacement <> binary_part(bytes, offset + size, byte_size(bytes) - offset - size)
   end
 
-  defp patch_block(bytes, block, offset, replacement) do
-    {:ok, header} = DuckDBHeader.parse(bytes)
-    start = header.block_start + block * header.block_allocation_size
-    payload = binary_part(bytes, start + 8, header.block_allocation_size - 8)
+  # The v1.1 fixture geometry and modified checksums independently computed
+  # from upstream DuckDB checksum format using Python struct.
+  defp patch_block(bytes, block, offset, replacement, checksum) do
+    start = 12_288 + block * 262_144
+    payload = binary_part(bytes, start + 8, 262_136)
     payload = patch(payload, offset, replacement)
-    patch(bytes, start, <<DuckDBHeader.checksum(payload)::little-64, payload::binary>>)
+    patch(bytes, start, <<checksum::little-64, payload::binary>>)
   end
 
   test "original v1.1 fixture exact checkpoint, allocation and complete catalog" do
@@ -74,7 +75,9 @@ defmodule FormatParser.DuckDBMetadataTest do
 
     assert Enum.map(columns, & &1.name) == ["id", "label", "score"]
     assert Enum.map(columns, & &1.logical_type.name) == [:bigint, :varchar, :double]
-    refute inspect(result) =~ "synthetic private row"
+
+    refute inspect(result, limit: :infinity, printable_limit: :infinity) =~
+             "synthetic private row"
   end
 
   test "complex catalog returns bounded prefix and named partial view rather than guessing query layout" do
@@ -150,18 +153,28 @@ defmodule FormatParser.DuckDBMetadataTest do
     bytes = original()
     bad = parse(patch(bytes, 12_288 + 8, <<255>>))
     assert :duckdb_metadata_block_checksum in bad.warnings
-    cycle = parse(patch_block(bytes, 0, 0, <<0::little-64>>))
+    cycle = parse(patch_block(bytes, 0, 0, <<0::little-64>>, 0xEABCDFA19F4A4D85))
     assert :duckdb_metadata_cycle in cycle.warnings
-    out = parse(patch_block(bytes, 0, 0, <<0x4000000000000000::little-64>>))
+    out = parse(patch_block(bytes, 0, 0, <<0x4000000000000000::little-64>>, 0xAABCDFA19F4A4D85))
     assert :duckdb_metadata_pointer_out_of_bounds in out.warnings
-    unallocated = parse(patch_block(bytes, 0, 0, <<1::little-64>>))
+    unallocated = parse(patch_block(bytes, 0, 0, <<1::little-64>>, 0x55E498CC83AEA83C))
     assert :duckdb_unallocated_metadata_pointer in unallocated.warnings
   end
 
   test "malformed allocation count stops before catalog traversal" do
     bytes = original()
     # Free-list is physical block 15 slot 32, first eight payload bytes follow link.
-    result = parse(patch_block(bytes, 15, 32 * 4088 + 8, <<0xFFFFFFFFFFFFFFFF::little-64>>))
+    result =
+      parse(
+        patch_block(
+          bytes,
+          15,
+          32 * 4088 + 8,
+          <<0xFFFFFFFFFFFFFFFF::little-64>>,
+          0x0E803E4E7BF9D98E
+        )
+      )
+
     refute result.complete
     assert :duckdb_allocation_limit_or_truncated in result.warnings
     assert :duckdb_catalog_allocation_unavailable in result.warnings

@@ -1,6 +1,5 @@
 defmodule FormatParser.Bzip2MetadataTest do
   use ExUnit.Case, async: true
-  import Bitwise
   alias FormatParser.Archive.Bzip2Verify
 
   defp fixture(name), do: File.read!("priv/test-bzip2-#{name}.bz2")
@@ -38,12 +37,17 @@ defmodule FormatParser.Bzip2MetadataTest do
     assert [a, b] = first.blocks
     assert a.offset_bits == 32
     assert a.next_bit == 7398
-    assert b.offset_bits == a.next_bit
-    assert b.next_bit == first.trailer_offset_bits
+    # Independently inspected bit-aligned block and EOS signatures.
+    assert b.offset_bits == 7398
+    assert b.next_bit == 14_351
+    assert first.trailer_offset_bits == 14_351
     assert a.uncompressed_size == 99_981
     assert b.uncompressed_size == 53_619
     assert a.bwt_size == 99_981
-    assert a.crc32 == a.crc32_computed
+    assert a.crc32 == 0xE49508F3
+    assert a.crc32_computed == 0xE49508F3
+    assert b.crc32 == 0x5CFE040E
+    assert b.crc32_computed == 0x5CFE040E
     assert a.original_pointer == 390
     assert a.alphabet_size == 256
     assert a.huffman_groups == 5
@@ -88,10 +92,8 @@ defmodule FormatParser.Bzip2MetadataTest do
 
   test "CRC corruption remains distinct from structural completion and combined declaration consistency" do
     bytes = fixture("streams")
-    [first | _] = metadata(bytes).streams
-    [block | _] = first.blocks
     # Change just the declared CRC of the first block; Huffman data unchanged.
-    corrupt = replace_bits(bytes, block.offset_bits + 48, 32, bxor(block.crc32, 1))
+    corrupt = replace_bits(bytes, 32 + 48, 32, 0xE49508F2)
     result = metadata(corrupt)
     assert result.complete
     refute result.integrity_verified
@@ -107,10 +109,8 @@ defmodule FormatParser.Bzip2MetadataTest do
 
   test "corrupt combined CRC is not accepted even if all individual block CRCs validate" do
     bytes = fixture("check")
-    [stream] = metadata(bytes).streams
-
-    corrupt =
-      replace_bits(bytes, stream.trailer_offset_bits + 48, 32, bxor(stream.combined_crc32, 1))
+    # Independent bit scan: EOS marker starts at bit 268.
+    corrupt = replace_bits(bytes, 268 + 48, 32, 0xFC891919)
 
     result = metadata(corrupt)
     assert result.complete

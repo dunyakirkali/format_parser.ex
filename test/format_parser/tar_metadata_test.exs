@@ -139,7 +139,8 @@ defmodule FormatParser.TarMetadataTest do
              &(&1.key == "SCHILY.xattr.user.sample" and &1.value == nil)
            )
 
-    refute inspect(result) =~ "private-synthetic-value"
+    refute inspect(result, limit: :infinity, printable_limit: :infinity) =~
+             "private-synthetic-value"
   end
 
   test "PAX deletions and local size overrides do not leak to subsequent entries" do
@@ -207,7 +208,8 @@ defmodule FormatParser.TarMetadataTest do
       assert entry.archive_data_size == 1024 + map_bytes
       assert entry.sparse.version == version
       assert entry.sparse.map_bytes == map_bytes
-      assert entry.data_offset == entry.archive_data_offset + map_bytes
+      assert entry.archive_data_offset == 1536
+      assert entry.data_offset == 1536 + map_bytes
 
       assert entry.sparse.extents == [
                %{offset: 512, size: 512},

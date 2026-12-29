@@ -90,7 +90,7 @@ defmodule FormatParser.ODPMetadataTest do
            ] = slide.references
 
     assert [%{media_type: "image/png", size: 73}] = m.package.inventory.media_parts
-    output = inspect(m, limit: :infinity)
+    output = inspect(m, limit: :infinity, printable_limit: :infinity)
 
     for secret <- [
           "SLIDE SECRET",
@@ -167,7 +167,7 @@ defmodule FormatParser.ODPMetadataTest do
 
     assert [%{name: "HeaderExample", kind: "header-decl"}] = m.presentation.declarations
     assert m.properties.properties.title == "Synthetic ODP"
-    output = inspect(m, limit: :infinity)
+    output = inspect(m, limit: :infinity, printable_limit: :infinity)
 
     for secret <- ["SECRET FROM", "SECRET COMMAND", "SECRET HEADER", "NESTED SECRET"],
         do: refute(output =~ secret)
@@ -251,7 +251,7 @@ defmodule FormatParser.ODPMetadataTest do
     assert m.slide_count == 0
     assert m.properties.properties.title == "Synthetic ODP"
     refute m.complete
-    output = inspect(m, limit: :infinity)
+    output = inspect(m, limit: :infinity, printable_limit: :infinity)
 
     for secret <- ["SECRET CHECKSUM", "SECRET IV", "SCRIPT SECRET", "SIGNATURE SECRET"],
         do: refute(output =~ secret)
@@ -268,7 +268,7 @@ defmodule FormatParser.ODPMetadataTest do
       refute m.complete
       assert {"content.xml", warning} in m.warnings
       assert m.properties.properties.title == "Synthetic ODP"
-      refute inspect(m) =~ "file:///etc/passwd"
+      refute inspect(m, limit: :infinity, printable_limit: :infinity) =~ "file:///etc/passwd"
     end
 
     m =

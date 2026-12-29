@@ -19,11 +19,35 @@ defmodule FormatParser.PSDTest do
            ]
 
     assert %{compression: :rle} = meta.composite_image
-    assert Enum.find(meta.resources, &(&1.id == 1039)).icc_metadata |> elem(0) == :ok
-    assert Enum.find(meta.resources, &(&1.id == 1058)).exif_metadata |> elem(0) == :ok
-    assert Enum.find(meta.resources, &(&1.id == 1060)).kind == :xmp
-    assert Enum.find(meta.resources, &(&1.id == 1028)).iptc.datasets != []
-    assert Enum.find(meta.resources, &(&1.id == 1036)).thumbnail.width_px > 0
+    # Verified against raw Adobe resource headers and their ICC, TIFF and IIM payloads.
+    assert %{
+             length: 3144,
+             icc_metadata: {:ok, %{size: 3144, color_space: "RGB ", version: 0x02100000}}
+           } =
+             Enum.find(meta.resources, &(&1.id == 1039))
+
+    assert %{length: 346, exif_metadata: {:ok, %{byte_order: :big, directories: directories}}} =
+             Enum.find(meta.resources, &(&1.id == 1058))
+
+    assert %{entries: ifd0} = Enum.find(directories, &(&1.kind == :ifd0))
+    assert %{value: 1} = Enum.find(ifd0, &(&1.tag == 0x0112))
+    assert %{length: 15_553, kind: :xmp} = Enum.find(meta.resources, &(&1.id == 1060))
+
+    assert %{
+             length: 23,
+             iptc: %{
+               datasets: [
+                 %{record: 1, dataset: 90, data: <<27, 37, 71>>},
+                 %{record: 1, dataset: 90, data: <<27, 37, 71>>},
+                 %{record: 2, dataset: 0, data: <<0, 0>>}
+               ]
+             }
+           } = Enum.find(meta.resources, &(&1.id == 1028))
+
+    assert %{
+             thumbnail: %{width_px: 160, height_px: 86, compressed_size: 4432, bits_per_pixel: 24}
+           } =
+             Enum.find(meta.resources, &(&1.id == 1036))
   end
 
   test "indexed palette, resolution and repeated unknown resources" do

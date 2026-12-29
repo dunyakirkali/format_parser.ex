@@ -60,6 +60,8 @@ defmodule FormatParser.GzipMetadataTest do
     assert first.compression_hint == :fastest_compression
     assert [%{id: "ZZ", length: 3, details: %{kind: :unknown}}] = first.extras
     assert first.member_size == 158
+    assert first.header_size == 37
+    assert first.trailer_offset == 150
     assert first.crc32 == 0x6BC6A81F
     assert first.uncompressed_size == 108
     assert first.deflate.blocks.stored == 1
@@ -105,15 +107,15 @@ defmodule FormatParser.GzipMetadataTest do
 
   test "checksum corruption and size mismatch retain structurally located following members" do
     bytes = fixture("gzip-members")
-    first = hd(metadata(bytes).members)
-    corrupt_crc = patch(bytes, first.trailer_offset, <<0::32>>)
+    # First member trailer location independently checked from gzip bytes.
+    corrupt_crc = patch(bytes, 150, <<0::32>>)
     result = metadata(corrupt_crc)
     assert result.complete and not result.integrity_verified
     assert length(result.members) == 3
     assert :invalid_gzip_data_crc in result.warnings
     refute hd(result.members).crc32_valid
     assert Enum.all?(tl(result.members), & &1.crc32_valid)
-    result = metadata(patch(bytes, first.trailer_offset + 4, <<0::32>>))
+    result = metadata(patch(bytes, 154, <<0::32>>))
     assert result.complete
     refute hd(result.members).isize_valid
     assert hd(result.members).crc32_valid
@@ -122,8 +124,8 @@ defmodule FormatParser.GzipMetadataTest do
 
   test "header CRC, reserved flags and unsupported method stop before trusting payload boundaries" do
     bytes = fixture("gzip-members")
-    header_size = hd(metadata(bytes).members).header_size
-    result = metadata(patch(bytes, header_size - 2, <<0, 0>>))
+    # RFC 1952 optional header fields end at byte 35 (FHCRC follows).
+    result = metadata(patch(bytes, 35, <<0, 0>>))
     refute result.complete
     assert [%{header_crc_valid: false, trailer_present: false}] = result.members
     assert :invalid_gzip_header_crc in result.warnings

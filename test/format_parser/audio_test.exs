@@ -14,7 +14,8 @@ defmodule FormatParser.AudioTest do
   end
 
   test "route passed result" do
-    assert FormatParser.Document.parse(%FormatParser.Video{}) == %FormatParser.Video{}
+    video = %FormatParser.Video{format: :mp4, width_px: 123, height_px: 456}
+    assert FormatParser.Audio.parse(video) == video
   end
 
   test "aiff" do

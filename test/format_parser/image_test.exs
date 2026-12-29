@@ -14,7 +14,8 @@ defmodule FormatParser.ImageTest do
   end
 
   test "route passed result" do
-    assert FormatParser.Document.parse(%FormatParser.Font{}) == %FormatParser.Font{}
+    font = %FormatParser.Font{format: :ttf, intrinsics: %{family: "Example"}}
+    assert FormatParser.Image.parse(font) == font
   end
 
   test "jpeg" do
