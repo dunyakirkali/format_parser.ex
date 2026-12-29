@@ -14,7 +14,7 @@ defmodule FormatParser.Data do
   | `:sqlite3` | .db, .sqlite | SQLite 3 database (bounded schema metadata) |
   | `:duckdb` | .duckdb  | DuckDB database (bounded checkpoint metadata) |
   | `:arrow` | .arrow    | Apache Arrow IPC file/stream metadata |
-  | `:feather` | .feather | Feather V1 format            |
+  | `:feather` | .feather | Feather V1 metadata          |
 
   ## Examples
 
@@ -100,17 +100,11 @@ defmodule FormatParser.Data do
       <<"ARROW1", _::binary>> ->
         Data.ArrowIPC.parse(file)
 
-      <<"FEA1", x::binary>> ->
-        parse_feather_v1(x)
+      <<"FEA1", _::binary>> ->
+        Data.Feather.parse(file)
 
       _ ->
         Data.ArrowIPC.stream_or_unknown(file)
     end
-  end
-
-  # Legacy Feather V1 format
-  # Magic: "FEA1" at start of file
-  defp parse_feather_v1(<<_x::binary>>) do
-    %Data{format: :feather}
   end
 end

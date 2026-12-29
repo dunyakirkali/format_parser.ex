@@ -56,6 +56,7 @@ defmodule FormatParser.Mixfile do
           "docs/sqlite-metadata.md",
           "docs/duckdb-metadata.md",
           "docs/arrow-ipc-metadata.md",
+          "docs/feather-metadata.md",
           "docs/exr-metadata.md",
           "docs/heif-avif-metadata.md",
           "docs/ico-cur-metadata.md",
