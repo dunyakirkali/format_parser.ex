@@ -94,37 +94,34 @@ defmodule FormatParser.Image.JPEG do
 
   # Search only for marker prefixes, skipping potentially large spans with a
   # binary search. FF00 is a stuffed literal byte; RSTn stays inside the scan.
-  defp entropy(data, offset, state) do
+  defp entropy(data, offset, state), do: entropy(data, offset, state, 0)
+
+  # Accumulate bytes across stuffed literals without rebuilding the state for each FF00.
+  defp entropy(data, offset, state, pending) do
     case :binary.match(data, <<0xFF>>) do
       {index, 1} ->
         <<_::binary-size(index), marker::binary>> = data
-
-        entropy_marker(marker, offset + index, %{
-          state
-          | entropy_bytes: state.entropy_bytes + index
-        })
+        entropy_marker(marker, offset + index, state, pending + index)
 
       :nomatch ->
-        %{state | entropy_bytes: state.entropy_bytes + byte_size(data)}
+        %{state | entropy_bytes: state.entropy_bytes + pending + byte_size(data)}
     end
   end
 
-  defp entropy_marker(<<0xFF, 0, rest::binary>>, offset, state),
-    do: entropy(rest, offset + 2, %{state | entropy_bytes: state.entropy_bytes + 2})
+  defp entropy_marker(<<0xFF, 0, rest::binary>>, offset, state, pending),
+    do: entropy(rest, offset + 2, state, pending + 2)
 
-  defp entropy_marker(<<0xFF, 0xFF, _::binary>> = data, offset, state),
-    do:
-      entropy_marker(binary_part(data, 1, byte_size(data) - 1), offset + 1, %{
-        state
-        | entropy_bytes: state.entropy_bytes + 1
-      })
+  defp entropy_marker(<<0xFF, 0xFF, _::binary>> = data, offset, state, pending),
+    do: entropy_marker(binary_part(data, 1, byte_size(data) - 1), offset + 1, state, pending + 1)
 
-  defp entropy_marker(<<0xFF, code, rest::binary>>, offset, state) when code in 0xD0..0xD7 do
+  defp entropy_marker(<<0xFF, code, rest::binary>>, offset, state, pending)
+       when code in 0xD0..0xD7 do
     counts = Map.update(state.restart_markers, code - 0xD0, 1, &(&1 + 1))
-    entropy(rest, offset + 2, %{state | restart_markers: counts})
+    entropy(rest, offset + 2, %{state | restart_markers: counts}, pending)
   end
 
-  defp entropy_marker(data, offset, state), do: markers(data, offset, state)
+  defp entropy_marker(data, offset, state, pending),
+    do: markers(data, offset, %{state | entropy_bytes: state.entropy_bytes + pending})
 
   defp consume(code, data, state) when byte_size(data) > state.budget,
     do: warn(state, {:metadata_limit_reached, code})
