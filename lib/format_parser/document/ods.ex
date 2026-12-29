@@ -5,7 +5,7 @@ defmodule FormatParser.Document.ODS do
   formula evaluation, external retrieval, macros or embedded payloads.
   """
   alias FormatParser.Document
-  alias FormatParser.Document.{ODFMetadata, ODFPackage, ODFSettings, ODFStyles, ODSSheet, OPCZIP}
+  alias FormatParser.Document.{ODFDocument, ODFPackage, ODFStyles, ODSSheet, OPCZIP}
   @office "urn:oasis:names:tc:opendocument:xmlns:office:1.0"
   @table "urn:oasis:names:tc:opendocument:xmlns:table:1.0"
   @xlink "http://www.w3.org/1999/xlink"
@@ -14,35 +14,24 @@ defmodule FormatParser.Document.ODS do
   @doc "Reads an ODS package and workbook/sheet structural metadata."
   @spec parse(map(), binary()) :: Document.t()
   def parse(zip, mime) do
-    {package, zip} = ODFPackage.read(zip, mime)
-    {metadata, zip} = ODFMetadata.read(zip)
-    {styles, zip} = ODFStyles.read(zip)
-    {settings, zip} = ODFSettings.read(zip)
+    {root, zip} = ODFDocument.read(zip, mime)
     {value, zip} = ODFPackage.xml(zip, "content.xml", initial(), &event/2, true)
     zip = validate(zip, value)
     automatic = ODFStyles.finish(value.styles)
-    visibility = visibility(styles, automatic, value.sheets)
+    visibility = visibility(root.styles, automatic, value.sheets)
     sheets = value.sheets |> Enum.reverse() |> Enum.map(&ODSSheet.finish(&1, zip, visibility))
     structure = finish(value, zip)
 
     %Document{
       format: :ods,
-      intrinsics: %{
-        mimetype: mime,
-        version: value.version || metadata.version || package.version,
-        properties: metadata,
-        sheet_count: value.sheet_count,
-        hidden_sheet_count: Enum.count(sheets, & &1.hidden),
-        sheets: sheets,
-        workbook: structure,
-        automatic_styles: automatic,
-        styles: styles,
-        settings: settings,
-        package: package,
-        security: package.security,
-        complete: zip.warnings == [] and value.root and value.body,
-        warnings: Enum.reverse(zip.warnings)
-      }
+      intrinsics:
+        ODFDocument.finish(root, value.version, value.root and value.body, zip, %{
+          sheet_count: value.sheet_count,
+          hidden_sheet_count: Enum.count(sheets, & &1.hidden),
+          sheets: sheets,
+          workbook: structure,
+          automatic_styles: automatic
+        })
     }
   end
 

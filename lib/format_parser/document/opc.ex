@@ -16,9 +16,10 @@ defmodule FormatParser.Document.OPC do
     {%{content_types: types, relationships: rels}, zip}
   end
 
-  @doc "Reads a selected XML part using a bounded, non-resolving event reducer."
-  @spec xml(map(), binary(), term(), (term(), term() -> term())) :: {term(), map()}
-  def xml(zip, path, initial, reducer) do
+  @doc "Reads a bounded XML part, optionally preprocessing trusted caller-defined inert declarations."
+  @spec xml(map(), binary(), term(), (term(), term() -> term()), (binary() -> binary())) ::
+          {term(), map()}
+  def xml(zip, path, initial, reducer, preprocess \\ fn binary -> binary end) do
     {data, zip} = OPCZIP.read(zip, path)
 
     case data do
@@ -26,7 +27,7 @@ defmodule FormatParser.Document.OPC do
         {initial, zip}
 
       binary ->
-        {value, complete} = OPCXML.reduce(binary, initial, reducer)
+        {value, complete} = OPCXML.reduce(preprocess.(binary), initial, reducer)
         {value, if(complete, do: zip, else: OPCZIP.warn(zip, {path, :incomplete_xml}))}
     end
   end

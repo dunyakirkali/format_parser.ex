@@ -4,7 +4,7 @@ defmodule FormatParser.Document.EPUBXML do
   HTML5 and standard NCX doctype declarations are inertly stripped when
   reading navigation; other DTD declarations remain rejected.
   """
-  alias FormatParser.Document.{EPUBPath, OPCXML, OPCZIP}
+  alias FormatParser.Document.{EPUBPath, OPC, OPCZIP}
 
   @doc "Reads an exact case-sensitive EPUB XML member with an event reducer."
   @spec read(map(), binary(), term(), (term(), term() -> term()), atom()) :: {term(), map()}
@@ -23,16 +23,8 @@ defmodule FormatParser.Document.EPUBXML do
     end
   end
 
-  defp decode(zip, path, initial, reducer, mode) do
-    {data, zip} = OPCZIP.read(zip, path)
-
-    if is_binary(data) do
-      {value, complete} = OPCXML.reduce(doctype(data, mode), initial, reducer)
-      {value, if(complete, do: zip, else: OPCZIP.warn(zip, {path, :incomplete_xml}))}
-    else
-      {initial, zip}
-    end
-  end
+  defp decode(zip, path, initial, reducer, mode),
+    do: OPC.xml(zip, path, initial, reducer, &doctype(&1, mode))
 
   defp doctype(data, :nav),
     do:

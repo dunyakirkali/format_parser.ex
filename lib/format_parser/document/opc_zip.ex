@@ -110,6 +110,19 @@ defmodule FormatParser.Document.OPCZIP do
     end
   end
 
+  @doc "Checks the shared ODF/EPUB stored-first, exact-case mimetype member layout."
+  @spec stored_mimetype_first?(map()) :: boolean()
+  def stored_mimetype_first?(zip) do
+    case {entry(zip, "mimetype"), zip.file} do
+      {%{name: "mimetype", offset: 0, method: 0, flags: flags},
+       <<80, 75, 3, 4, _::binary-size(22), 8::little-16, 0::little-16, "mimetype", _::binary>>} ->
+        band(flags, 8) == 0
+
+      _ ->
+        false
+    end
+  end
+
   @doc "Reads a selected package part under shared and per-part decompression limits."
   @spec read(map(), binary()) :: {binary() | nil, map()}
   def read(state, name) do
