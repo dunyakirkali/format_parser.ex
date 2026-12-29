@@ -28,7 +28,7 @@ defmodule FormatParser.Document.EPUB do
   @doc "Reads OCF container, root packages, navigation and protection descriptors."
   @spec parse(map()) :: Document.t()
   def parse(zip) do
-    conformant = mimetype_layout?(zip)
+    conformant = OPCZIP.stored_mimetype_first?(zip)
 
     zip =
       if conformant, do: zip, else: OPCZIP.warn(zip, {"mimetype", :nonconformant_epub_mimetype})
@@ -71,17 +71,6 @@ defmodule FormatParser.Document.EPUB do
         warnings: Enum.reverse(zip.warnings)
       }
     }
-  end
-
-  defp mimetype_layout?(zip) do
-    case {EPUBPath.entry(zip, "mimetype"), zip.file} do
-      {%{offset: 0, method: 0, flags: flags},
-       <<80, 75, 3, 4, _::binary-size(22), 8::little-16, 0::little-16, "mimetype", _::binary>>} ->
-        Bitwise.band(flags, 8) == 0
-
-      _ ->
-        false
-    end
   end
 
   defp container_event({:start, [{"container", @ocf}], attrs}, acc),

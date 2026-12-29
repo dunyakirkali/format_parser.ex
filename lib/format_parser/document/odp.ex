@@ -5,7 +5,7 @@ defmodule FormatParser.Document.ODP do
   slide/notes/comment text, linked resource retrieval, macros or execution.
   """
   alias FormatParser.Document
-  alias FormatParser.Document.{ODFMetadata, ODFPackage, ODFSettings, ODFStyles, ODPSlide, OPCZIP}
+  alias FormatParser.Document.{ODFDocument, ODFPackage, ODFStyles, ODPSlide, OPCZIP}
   @office "urn:oasis:names:tc:opendocument:xmlns:office:1.0"
   @draw "urn:oasis:names:tc:opendocument:xmlns:drawing:1.0"
   @presentation "urn:oasis:names:tc:opendocument:xmlns:presentation:1.0"
@@ -16,37 +16,26 @@ defmodule FormatParser.Document.ODP do
   @doc "Reads an ODP package, presentation settings and ordered slide metadata."
   @spec parse(map(), binary()) :: Document.t()
   def parse(zip, mime) do
-    {package, zip} = ODFPackage.read(zip, mime)
-    {metadata, zip} = ODFMetadata.read(zip)
-    {styles, zip} = ODFStyles.read(zip)
-    {settings, zip} = ODFSettings.read(zip)
+    {root, zip} = ODFDocument.read(zip, mime)
     {value, zip} = ODFPackage.xml(zip, "content.xml", initial(), &event/2, true)
     zip = validate(zip, value)
     automatic = ODFStyles.finish(value.styles)
-    lookups = lookups(styles, automatic)
+    lookups = lookups(root.styles, automatic)
     slides = value.slides |> Enum.reverse() |> Enum.map(&ODPSlide.finish(&1, zip, lookups))
     structure = finish(value)
     canvas = Enum.find_value(slides, & &1.canvas)
 
     %Document{
       format: :odp,
-      intrinsics: %{
-        mimetype: mime,
-        version: value.version || metadata.version || package.version,
-        properties: metadata,
-        slide_count: value.slide_count,
-        hidden_slide_count: Enum.count(slides, & &1.hidden),
-        slides: slides,
-        canvas: canvas,
-        presentation: structure,
-        automatic_styles: automatic,
-        styles: styles,
-        settings: settings,
-        package: package,
-        security: package.security,
-        complete: zip.warnings == [] and value.root and value.body,
-        warnings: Enum.reverse(zip.warnings)
-      }
+      intrinsics:
+        ODFDocument.finish(root, value.version, value.root and value.body, zip, %{
+          slide_count: value.slide_count,
+          hidden_slide_count: Enum.count(slides, & &1.hidden),
+          slides: slides,
+          canvas: canvas,
+          presentation: structure,
+          automatic_styles: automatic
+        })
     }
   end
 

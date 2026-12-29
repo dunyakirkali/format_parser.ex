@@ -5,7 +5,7 @@ defmodule FormatParser.Document.ODT do
   extraction, macros, decryption or retrieval.
   """
   alias FormatParser.Document
-  alias FormatParser.Document.{EPUBPath, ODFMetadata, ODFPackage, ODFSettings, ODFStyles, OPCZIP}
+  alias FormatParser.Document.{ODFDocument, ODFPackage, ODFStyles, OPCZIP}
   @office "urn:oasis:names:tc:opendocument:xmlns:office:1.0"
   @text "urn:oasis:names:tc:opendocument:xmlns:text:1.0"
   @table "urn:oasis:names:tc:opendocument:xmlns:table:1.0"
@@ -69,10 +69,7 @@ defmodule FormatParser.Document.ODT do
   @doc "Reads an ODT package and its root metadata, styles/settings and text structure."
   @spec parse(map(), binary()) :: Document.t()
   def parse(zip, mime) do
-    {package, zip} = ODFPackage.read(zip, mime)
-    {metadata, zip} = ODFMetadata.read(zip)
-    {styles, zip} = ODFStyles.read(zip)
-    {settings, zip} = ODFSettings.read(zip)
+    {root, zip} = ODFDocument.read(zip, mime)
     {structure, zip} = ODFPackage.xml(zip, "content.xml", initial(), &event/2, true)
 
     zip =
@@ -81,28 +78,17 @@ defmodule FormatParser.Document.ODT do
         else: OPCZIP.warn(zip, :invalid_odt_content_root)
 
     structure = finish(structure, zip)
+    page_count = root.properties.statistics["page-count"]
 
     %Document{
       format: :odt,
-      intrinsics: %{
-        mimetype: mime,
-        version: structure.version || metadata.version || package.version,
-        properties: metadata,
-        page_count: metadata.statistics["page-count"],
-        page_count_source:
-          if(is_integer(metadata.statistics["page-count"]),
-            do: :declared_statistics,
-            else: :unknown
-          ),
-        structure: Map.drop(structure, [:styles, :root, :body]),
-        automatic_styles: structure.styles,
-        styles: styles,
-        settings: settings,
-        package: package,
-        security: package.security,
-        complete: zip.warnings == [] and structure.root and structure.body,
-        warnings: Enum.reverse(zip.warnings)
-      }
+      intrinsics:
+        ODFDocument.finish(root, structure.version, structure.root and structure.body, zip, %{
+          page_count: page_count,
+          page_count_source: if(is_integer(page_count), do: :declared_statistics, else: :unknown),
+          structure: Map.drop(structure, [:styles, :root, :body]),
+          automatic_styles: structure.styles
+        })
     }
   end
 

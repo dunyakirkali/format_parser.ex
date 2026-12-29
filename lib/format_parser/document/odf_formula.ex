@@ -5,7 +5,7 @@ defmodule FormatParser.Document.ODFFormula do
   token text, annotation payloads, or linked content.
   """
   alias FormatParser.Document
-  alias FormatParser.Document.{ODFMetadata, ODFPackage, ODFSettings, ODFStyles, OPCZIP}
+  alias FormatParser.Document.{ODFDocument, ODFPackage, OPCZIP}
   @math "http://www.w3.org/1998/Math/MathML"
   @xlink "http://www.w3.org/1999/xlink"
   @presentation ~w(mi mn mo mtext ms mspace mglyph mrow mfrac msqrt mroot mstyle merror mpadded mphantom mfenced menclose msub msup msubsup munder mover munderover mmultiscripts mprescripts none mtable mtr mlabeledtr mtd maligngroup malignmark maction mstack mlongdiv msgroup msrow mscarries mscarry msline)
@@ -32,29 +32,19 @@ defmodule FormatParser.Document.ODFFormula do
   @doc "Reads shared ODF package metadata and the root formula's MathML structure."
   @spec parse(map(), binary()) :: Document.t()
   def parse(zip, mime) do
-    {package, zip} = ODFPackage.read(zip, mime)
-    {metadata, zip} = ODFMetadata.read(zip)
-    {styles, zip} = ODFStyles.read(zip)
-    {settings, zip} = ODFSettings.read(zip, @formula_settings)
+    {root, zip} = ODFDocument.read(zip, mime, @formula_settings)
     {math, zip} = ODFPackage.xml(zip, "content.xml", initial(), &event/2, true)
     zip = validate(zip, math)
+    version = root.properties.version || (root.package.root && root.package.root.version)
 
     %Document{
       format: :odf,
-      intrinsics: %{
-        mimetype: mime,
-        subtype: :formula,
-        version: metadata.version || (package.root && package.root.version) || package.version,
-        properties: metadata,
-        formula_count: if(math.root, do: 1, else: 0),
-        formula: finish(math),
-        styles: styles,
-        settings: settings,
-        package: package,
-        security: package.security,
-        complete: zip.warnings == [] and math.root,
-        warnings: Enum.reverse(zip.warnings)
-      }
+      intrinsics:
+        ODFDocument.finish(root, version, math.root, zip, %{
+          subtype: :formula,
+          formula_count: if(math.root, do: 1, else: 0),
+          formula: finish(math)
+        })
     }
   end
 

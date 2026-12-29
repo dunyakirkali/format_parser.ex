@@ -4,7 +4,7 @@ defmodule FormatParser.Document.ODFPackage do
   root manifest, declared resources, and protection descriptors. Reads only
   explicitly selected root XML parts; never follows links or nested objects.
   """
-  alias FormatParser.Document.{EPUBPath, OPCXML, OPCZIP}
+  alias FormatParser.Document.{EPUBPath, OPC, OPCZIP}
   @manifest "urn:oasis:names:tc:opendocument:xmlns:manifest:1.0"
   @signature "http://www.w3.org/2000/09/xmldsig#"
   @mime_prefix "application/vnd.oasis.opendocument."
@@ -52,7 +52,7 @@ defmodule FormatParser.Document.ODFPackage do
   def read(zip, mime) do
     names = zip.entries |> Map.values() |> Enum.map(& &1.name) |> Enum.sort() |> List.to_tuple()
     zip = Map.put(zip, :odf_names, names)
-    conformant = mimetype_layout?(zip)
+    conformant = OPCZIP.stored_mimetype_first?(zip)
 
     zip =
       if conformant, do: zip, else: OPCZIP.warn(zip, {"mimetype", :nonconformant_odf_mimetype})
@@ -85,17 +85,6 @@ defmodule FormatParser.Document.ODFPackage do
          macros_present: inventory.macro_parts != []
        }
      }, zip}
-  end
-
-  defp mimetype_layout?(zip) do
-    case {EPUBPath.entry(zip, "mimetype"), zip.file} do
-      {%{offset: 0, method: 0, flags: flags},
-       <<80, 75, 3, 4, _::binary-size(22), 8::little-16, 0::little-16, "mimetype", _::binary>>} ->
-        Bitwise.band(flags, 8) == 0
-
-      _ ->
-        false
-    end
   end
 
   defp validate(zip, manifest, root, mime) do
@@ -273,24 +262,13 @@ defmodule FormatParser.Document.ODFPackage do
         {initial, OPCZIP.warn(zip, {path, :encrypted_odf_part})}
 
       present?(zip, path) ->
-        read_xml(zip, path, initial, reducer)
+        OPC.xml(zip, path, initial, reducer)
 
       required ->
         {initial, OPCZIP.warn(zip, {path, :missing_odf_part})}
 
       true ->
         {initial, zip}
-    end
-  end
-
-  defp read_xml(zip, path, initial, reducer) do
-    {data, zip} = OPCZIP.read(zip, path)
-
-    if is_binary(data) do
-      {value, complete} = OPCXML.reduce(data, initial, reducer)
-      {value, if(complete, do: zip, else: OPCZIP.warn(zip, {path, :incomplete_xml}))}
-    else
-      {initial, zip}
     end
   end
 
