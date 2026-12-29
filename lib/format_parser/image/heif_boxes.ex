@@ -1,5 +1,6 @@
 defmodule FormatParser.Image.HEIFBoxes do
   @moduledoc false
+  alias FormatParser.ISOBMFFBox
 
   @max_boxes 10_000
   @max_depth 10
@@ -38,7 +39,7 @@ defmodule FormatParser.Image.HEIFBoxes do
     do: {Enum.reverse(acc), warn(state, {:box_count_limit, offset})}
 
   defp scan(data, offset, depth, state, acc) do
-    case box(data, offset) do
+    case ISOBMFFBox.read(data, offset, :user_type) do
       {:ok, box, remaining} ->
         state = %{state | left: state.left - 1}
         {children, state} = descend(box, depth, state)
@@ -49,43 +50,6 @@ defmodule FormatParser.Image.HEIFBoxes do
         {Enum.reverse(acc), warn(state, {reason, offset})}
     end
   end
-
-  defp box(<<size::32, type::binary-size(4), tail::binary>> = data, offset) do
-    with {:ok, length, header_size, payload} <- length(size, tail, byte_size(data)),
-         {:ok, uuid, header_size, payload} <- uuid(type, header_size, payload),
-         true <- length >= header_size and length <= byte_size(data) do
-      bytes = length - header_size
-      <<body::binary-size(bytes), rest::binary>> = payload
-
-      {:ok,
-       %{
-         type: type,
-         size: length,
-         size_field: size,
-         offset: offset,
-         header_size: header_size,
-         data_offset: offset + header_size,
-         data_length: bytes,
-         uuid: uuid,
-         data: body
-       }, rest}
-    else
-      _ -> {:error, :invalid_box_size}
-    end
-  end
-
-  defp box(_, _), do: {:error, :truncated_box_header}
-
-  defp length(0, tail, total), do: {:ok, total, 8, tail}
-  defp length(1, <<size::64, tail::binary>>, _), do: {:ok, size, 16, tail}
-  defp length(1, _, _), do: :error
-  defp length(size, tail, _), do: {:ok, size, 8, tail}
-
-  defp uuid("uuid", size, <<uuid::binary-size(16), tail::binary>>),
-    do: {:ok, :binary.copy(uuid), size + 16, tail}
-
-  defp uuid("uuid", _, _), do: :error
-  defp uuid(_, size, tail), do: {:ok, nil, size, tail}
 
   defp descend(box, depth, state) do
     case child_offset(box) do
