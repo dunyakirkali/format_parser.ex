@@ -52,6 +52,7 @@ defmodule FormatParser.Mixfile do
           "docs/tar-metadata.md",
           "docs/iso-metadata.md",
           "docs/zstd-metadata.md",
+          "docs/parquet-metadata.md",
           "docs/exr-metadata.md",
           "docs/heif-avif-metadata.md",
           "docs/ico-cur-metadata.md",

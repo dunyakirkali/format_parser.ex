@@ -10,7 +10,7 @@ defmodule FormatParser.Data do
 
   | Format   | Extension | Description                    |
   |----------|-----------|--------------------------------|
-  | `:pqt`   | .parquet  | Apache Parquet columnar format |
+  | `:pqt`   | .parquet  | Apache Parquet columnar format (bounded footer metadata) |
   | `:sqlite3` | .db, .sqlite | SQLite 3 database         |
   | `:duckdb` | .duckdb  | DuckDB database                |
   | `:arrow` | .arrow    | Apache Arrow IPC file format   |
@@ -18,9 +18,9 @@ defmodule FormatParser.Data do
 
   ## Examples
 
-      iex> {:ok, file} = File.read("data.parquet")
-      iex> result = FormatParser.Data.parse(file)
-      %FormatParser.Data{format: :pqt, nature: :data, intrinsics: %{}}
+      iex> {:ok, file} = File.read("priv/test.pqt")
+      iex> FormatParser.Data.parse(file).format
+      :pqt
 
   """
 
@@ -62,12 +62,12 @@ defmodule FormatParser.Data do
 
   ## Examples
 
-      iex> {:ok, file} = File.read("priv/test.parquet")
-      iex> FormatParser.Data.parse(file)
-      %FormatParser.Data{format: :pqt, nature: :data, intrinsics: %{}}
+      iex> {:ok, file} = File.read("priv/test.pqt")
+      iex> FormatParser.Data.parse(file).format
+      :pqt
 
-      iex> FormatParser.Data.parse({:error, <<80, 65, 82, 49, 0>>})
-      %FormatParser.Data{format: :pqt, nature: :data, intrinsics: %{}}
+      iex> FormatParser.Data.parse({:error, <<80, 65, 82, 49, 0>>}).format
+      :pqt
 
       iex> FormatParser.Data.parse(%FormatParser.Image{})
       %FormatParser.Image{}
@@ -88,17 +88,24 @@ defmodule FormatParser.Data do
 
   defp parse_data(file) do
     case file do
-      <<"PAR1", x::binary>> -> parse_pqt(x)
-      <<"SQLite format 3", x::binary>> -> parse_sqlite3(x)
-      <<_::binary-size(8), "DUCK", x::binary>> -> parse_duckdb(x)
-      <<"ARROW1", x::binary>> -> parse_arrow(x)
-      <<"FEA1", x::binary>> -> parse_feather_v1(x)
-      _ -> {:error, file}
-    end
-  end
+      <<magic::binary-size(4), _::binary>> when magic in ["PAR1", "PARE"] ->
+        Data.Parquet.parse(file)
 
-  defp parse_pqt(<<_x::binary>>) do
-    %Data{format: :pqt}
+      <<"SQLite format 3", x::binary>> ->
+        parse_sqlite3(x)
+
+      <<_::binary-size(8), "DUCK", x::binary>> ->
+        parse_duckdb(x)
+
+      <<"ARROW1", x::binary>> ->
+        parse_arrow(x)
+
+      <<"FEA1", x::binary>> ->
+        parse_feather_v1(x)
+
+      _ ->
+        {:error, file}
+    end
   end
 
   defp parse_duckdb(<<_x::binary>>) do
