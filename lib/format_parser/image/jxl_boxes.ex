@@ -1,6 +1,7 @@
 defmodule FormatParser.Image.JXLBoxes do
   @moduledoc false
   alias FormatParser.Image.JXLFrameIndex
+  alias FormatParser.ISOBMFFBox
   alias FormatParser.Metadata.Exif
 
   @max_boxes 10_000
@@ -34,32 +35,13 @@ defmodule FormatParser.Image.JXLBoxes do
     end
   end
 
-  defp box(<<size::32, type::binary-size(4), tail::binary>> = data, offset) do
-    with {:ok, size, header, tail} <- length_field(size, tail, byte_size(data)),
-         true <- size >= header and size <= byte_size(data) do
-      bytes = size - header
-      <<payload::binary-size(bytes), rest::binary>> = tail
-
-      {:ok,
-       %{
-         type: :binary.copy(type),
-         size: size,
-         offset: offset,
-         header_size: header,
-         data_offset: offset + header,
-         data_length: bytes,
-         payload: payload
-       }, rest}
-    else
-      _ -> {:error, :invalid_box_size}
+  # Preserve JPEG XL's existing opaque handling of UUID boxes and inventory shape.
+  defp box(data, offset) do
+    with {:ok, box, rest} <- ISOBMFFBox.read(data, offset, :opaque) do
+      entry = Map.drop(box, [:data, :size_field, :uuid])
+      {:ok, Map.merge(entry, %{type: :binary.copy(box.type), payload: box.data}), rest}
     end
   end
-
-  defp box(_, _), do: {:error, :truncated_box_header}
-  defp length_field(0, tail, total), do: {:ok, total, 8, tail}
-  defp length_field(1, <<size::64, tail::binary>>, _), do: {:ok, size, 16, tail}
-  defp length_field(1, _, _), do: :error
-  defp length_field(size, tail, _), do: {:ok, size, 8, tail}
 
   defp file_type(%{payload: <<brand::binary-size(4), version::32, compatible::binary>>})
        when rem(byte_size(compatible), 4) == 0 and byte_size(compatible) <= 65_536 do
