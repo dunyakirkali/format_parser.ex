@@ -24,7 +24,7 @@ Add FormatParser to your `mix.exs`:
 ```elixir
 def deps do
   [
-    {:format_parser, "~> 2.21"}
+    {:format_parser, "~> 2.22"}
   ]
 end
 ```
