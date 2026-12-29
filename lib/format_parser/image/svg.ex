@@ -3,6 +3,7 @@ defmodule FormatParser.Image.SVG do
   Reads SVG and gzip-compressed SVG (SVGZ) metadata without rendering,
   expanding custom entities, executing scripts or opening external resources.
   """
+  alias FormatParser.BoundedInflate
   alias FormatParser.Image
   alias FormatParser.Image.{SVGGeometry, SVGXML}
   alias FormatParser.Image.SVGStructure
@@ -14,7 +15,7 @@ defmodule FormatParser.Image.SVG do
   @doc "Recognizes a standalone SVG root and extracts bounded document metadata."
   @spec parse(binary()) :: Image.t() | {:error, binary()}
   def parse(<<0x1F, 0x8B, _::binary>> = file) when byte_size(file) <= @max_gzip do
-    case inflate(file) do
+    case BoundedInflate.inflate(file, :gzip, @max_xml) do
       {:ok, xml} -> parse_xml(file, xml, true)
       _ -> {:error, file}
     end
@@ -121,38 +122,6 @@ defmodule FormatParser.Image.SVG do
 
       {kind, value, rest} when kind in [:pi, :comment, :doctype] and byte_size(value) <= 65_536 ->
         prolog(rest, [%{kind: kind, value: value} | acc], count + 1)
-
-      _ ->
-        :error
-    end
-  end
-
-  defp inflate(file) do
-    z = :zlib.open()
-
-    try do
-      :ok = :zlib.inflateInit(z, 31)
-      result = inflate_chunks(z, file, [], 0)
-      if match?({:ok, _}, result), do: :zlib.inflateEnd(z)
-      result
-    catch
-      _, _ -> :error
-    after
-      :zlib.close(z)
-    end
-  end
-
-  defp inflate_chunks(z, input, acc, total) do
-    case :zlib.safeInflate(z, input) do
-      {status, chunk} when status in [:continue, :finished] ->
-        size = total + IO.iodata_length(chunk)
-
-        cond do
-          size > @max_xml -> :error
-          status == :finished -> {:ok, IO.iodata_to_binary(Enum.reverse([chunk | acc]))}
-          size == total and input == <<>> -> :error
-          true -> inflate_chunks(z, <<>>, [chunk | acc], size)
-        end
 
       _ ->
         :error
