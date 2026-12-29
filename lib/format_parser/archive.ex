@@ -9,7 +9,7 @@ defmodule FormatParser.Archive do
   ## Supported Formats
 
   - `:zip` - ZIP archive (bounded metadata inventory)
-  - `:rar` - RAR archive (1.5+)
+  - `:rar` - RAR4/RAR5 archive (bounded metadata inventory)
   - `:"7z"` - 7-Zip archive
   - `:gz` - GZIP compressed file
   - `:bz2` - BZIP2 compressed file
@@ -103,7 +103,7 @@ defmodule FormatParser.Archive do
 
       # RAR archive - RAR! magic bytes (RAR 1.5+)
       <<"Rar!", 0x1A, 0x07, _rest::binary>> ->
-        parse_rar(file)
+        rar_or_unknown(file)
 
       # 7z archive
       <<0x37, 0x7A, 0xBC, 0xAF, 0x27, 0x1C, _rest::binary>> ->
@@ -159,9 +159,9 @@ defmodule FormatParser.Archive do
     if Archive.ZIP.recognizable?(file), do: Archive.ZIP.parse(file), else: {:error, file}
   end
 
-  defp parse_rar(<<_::binary>>) do
-    %Archive{format: :rar}
-  end
+  defp rar_or_unknown(<<"Rar!", 0x1A, 0x07, 0, _::binary>> = file), do: Archive.RAR.parse(file)
+  defp rar_or_unknown(<<"Rar!", 0x1A, 0x07, 1, 0, _::binary>> = file), do: Archive.RAR.parse(file)
+  defp rar_or_unknown(file), do: {:error, file}
 
   defp parse_7z(<<_::binary>>) do
     %Archive{format: :"7z"}
